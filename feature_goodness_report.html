@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Feature Goodness Estimation Report</title>
+  <style>
+    /* ── Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #22263a;
+      --border: #2e3350;
+      --accent: #6c63ff;
+      --accent2: #00d4aa;
+      --accent3: #ff6b6b;
+      --accent4: #ffd166;
+      --accent5: #4ecdc4;
+      --text: #e2e8f0;
+      --text-muted: #8892a4;
+      --green: #22c55e;
+      --yellow: #eab308;
+      --red: #ef4444;
+      --blue: #3b82f6;
+    }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    /* ── Layout ── */
+    .page { max-width: 1280px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+    /* ── Hero ── */
+    .hero {
+      background: linear-gradient(135deg, #1a1d27 0%, #12162e 50%, #1a1d27 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 3rem 2.5rem 2.5rem;
+      margin-bottom: 2.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 20% 50%, rgba(108,99,255,.12) 0%, transparent 60%),
+                  radial-gradient(ellipse at 80% 20%, rgba(0,212,170,.08) 0%, transparent 50%);
+      pointer-events: none;
+    }
+    .hero-label {
+      display: inline-block;
+      background: rgba(108,99,255,.15);
+      border: 1px solid rgba(108,99,255,.35);
+      color: #a5a0ff;
+      font-size: .75rem;
+      font-weight: 600;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      padding: .25rem .75rem;
+      border-radius: 20px;
+      margin-bottom: 1rem;
+    }
+    .hero h1 { font-size: clamp(1.8rem, 4vw, 2.8rem); font-weight: 800; line-height: 1.2; margin-bottom: .75rem; }
+    .hero h1 span { color: var(--accent); }
+    .hero p { color: var(--text-muted); font-size: 1.05rem; max-width: 700px; }
+    .hero-meta { display: flex; gap: 2rem; margin-top: 1.5rem; flex-wrap: wrap; }
+    .hero-meta-item { display: flex; flex-direction: column; }
+    .hero-meta-item .val { font-size: 1.5rem; font-weight: 700; color: var(--accent2); }
+    .hero-meta-item .lbl { font-size: .75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; }
+    /* ── TOC ── */
+    .toc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem 2rem;
+      margin-bottom: 2.5rem;
+    }
+    .toc h2 { font-size: 1rem; text-transform: uppercase; letter-spacing: .1em; color: var(--text-muted); margin-bottom: 1rem; }
+    .toc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: .5rem; }
+    .toc-item {
+      display: flex; align-items: center; gap: .6rem;
+      padding: .5rem .75rem;
+      border-radius: 8px;
+      text-decoration: none; color: var(--text);
+      font-size: .9rem;
+      transition: background .15s;
+    }
+    .toc-item:hover { background: var(--surface2); }
+    .toc-num { background: var(--accent); color: #fff; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: .7rem; font-weight: 700; flex-shrink: 0; }
+    /* ── Sections ── */
+    .section { margin-bottom: 3rem; }
+    .section-header {
+      display: flex; align-items: center; gap: 1rem;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-num {
+      background: var(--accent);
+      color: #fff;
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 1rem; flex-shrink: 0;
+    }
+    .section-header h2 { font-size: 1.4rem; font-weight: 700; }
+    .section-header p { font-size: .85rem; color: var(--text-muted); margin-top: .2rem; }
+    /* ── Cards ── */
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+    }
+    .card.accent-l { border-left: 3px solid var(--accent); }
+    .card.accent2-l { border-left: 3px solid var(--accent2); }
+    .card.accent3-l { border-left: 3px solid var(--accent3); }
+    .card.accent4-l { border-left: 3px solid var(--accent4); }
+    .card.accent5-l { border-left: 3px solid var(--accent5); }
+    .card h3 { font-size: .9rem; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); margin-bottom: .5rem; }
+    .card .big { font-size: 2rem; font-weight: 800; line-height: 1; margin-bottom: .25rem; }
+    .card .sub { font-size: .82rem; color: var(--text-muted); }
+    /* ── Tables ── */
+    .table-wrap { overflow-x: auto; margin-bottom: 1.5rem; }
+    table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+    thead th {
+      background: var(--surface2);
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      font-size: .75rem;
+      padding: .65rem 1rem;
+      text-align: left;
+      white-space: nowrap;
+    }
+    tbody tr { border-bottom: 1px solid var(--border); }
+    tbody tr:last-child { border-bottom: none; }
+    tbody td { padding: .65rem 1rem; vertical-align: middle; }
+    tbody tr:hover td { background: rgba(255,255,255,.025); }
+    /* ── Bar ── */
+    .bar-wrap { display: flex; align-items: center; gap: .5rem; }
+    .bar-bg { flex: 1; background: var(--surface2); border-radius: 4px; height: 8px; overflow: hidden; min-width: 80px; }
+    .bar-fill { height: 100%; border-radius: 4px; transition: width .3s; }
+    .bar-label { font-size: .8rem; color: var(--text-muted); min-width: 42px; text-align: right; }
+    /* ── Badge ── */
+    .badge { display: inline-block; padding: .2rem .55rem; border-radius: 20px; font-size: .72rem; font-weight: 600; }
+    .badge.green { background: rgba(34,197,94,.15); color: #4ade80; }
+    .badge.yellow { background: rgba(234,179,8,.15); color: #facc15; }
+    .badge.red { background: rgba(239,68,68,.15); color: #f87171; }
+    .badge.blue { background: rgba(59,130,246,.15); color: #60a5fa; }
+    .badge.purple { background: rgba(108,99,255,.15); color: #a5a0ff; }
+    .badge.teal { background: rgba(0,212,170,.15); color: #2dd4bf; }
+    /* ── Insight boxes ── */
+    .insight {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid;
+      border-radius: 0 10px 10px 0;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1rem;
+      font-size: .9rem;
+    }
+    .insight.info { border-left-color: var(--blue); }
+    .insight.success { border-left-color: var(--green); }
+    .insight.warn { border-left-color: var(--yellow); }
+    .insight.danger { border-left-color: var(--red); }
+    .insight strong { display: block; margin-bottom: .3rem; }
+    /* ── Goodness formula ── */
+    .formula-box {
+      background: linear-gradient(135deg, rgba(108,99,255,.1), rgba(0,212,170,.06));
+      border: 1px solid rgba(108,99,255,.3);
+      border-radius: 12px;
+      padding: 1.75rem 2rem;
+      margin-bottom: 1.5rem;
+      font-family: 'Courier New', monospace;
+    }
+    .formula-box h3 { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 1rem; color: var(--accent); margin-bottom: 1rem; }
+    .formula { font-size: 1.05rem; color: var(--accent2); line-height: 2; }
+    .formula span { color: var(--text-muted); font-size: .85rem; font-family: 'Segoe UI', system-ui, sans-serif; }
+    /* ── Scorecard ── */
+    .scorecard-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+    .scorecard {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      text-align: center;
+    }
+    .scorecard .score-val { font-size: 2.2rem; font-weight: 800; line-height: 1; }
+    .scorecard .score-lbl { font-size: .78rem; color: var(--text-muted); margin-top: .4rem; text-transform: uppercase; letter-spacing: .05em; }
+    .scorecard .score-note { font-size: .75rem; color: var(--text-muted); margin-top: .3rem; }
+    /* ── 2-col ── */
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.5rem; }
+    @media (max-width: 700px) { .two-col { grid-template-columns: 1fr; } }
+    /* ── Divider ── */
+    .divider { border: none; border-top: 1px solid var(--border); margin: 2.5rem 0; }
+    /* ── Footer ── */
+    footer { text-align: center; color: var(--text-muted); font-size: .8rem; padding-top: 2rem; border-top: 1px solid var(--border); }
+    /* ── Small helpers ── */
+    .text-green { color: var(--green); }
+    .text-yellow { color: var(--yellow); }
+    .text-red { color: var(--red); }
+    .text-accent { color: var(--accent); }
+    .text-accent2 { color: var(--accent2); }
+    .text-muted { color: var(--text-muted); }
+    ul.bullets { padding-left: 1.25rem; }
+    ul.bullets li { margin-bottom: .35rem; font-size: .9rem; }
+    .chip { display: inline-block; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: .15rem .5rem; font-size: .75rem; margin: .15rem; }
+    /* Pill list */
+    .pill-list { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
+    /* Section anchor offset */
+    [id] { scroll-margin-top: 1.5rem; }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ══════════════════════ HERO ══════════════════════ -->
+  <div class="hero">
+    <div class="hero-label">Product &amp; Engineering · Video Platform</div>
+    <h1>Feature <span>Goodness</span> Estimation Report</h1>
+    <p>A holistic, data-driven framework for evaluating how well a video feature
+       serves the install base — covering codec support, hardware capability,
+       device tier distribution, API reach, and SOC/RAM constraints.</p>
+    <div class="hero-meta">
+      <div class="hero-meta-item"><span class="val">~940M</span><span class="lbl">Install Base Devices</span></div>
+      <div class="hero-meta-item"><span class="val">1,789</span><span class="lbl">Device Models</span></div>
+      <div class="hero-meta-item"><span class="val">32</span><span class="lbl">Codec MIME Types</span></div>
+      <div class="hero-meta-item"><span class="val">7</span><span class="lbl">POVs Analysed</span></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════ TOC ══════════════════════ -->
+  <div class="toc">
+    <h2>Table of Contents</h2>
+    <div class="toc-grid">
+      <a class="toc-item" href="#goodness"><div class="toc-num">0</div>What is Feature Goodness?</a>
+      <a class="toc-item" href="#pov1"><div class="toc-num">1</div>Codec Support POV</a>
+      <a class="toc-item" href="#pov2"><div class="toc-num">2</div>HW Resolution Reach POV</a>
+      <a class="toc-item" href="#pov3"><div class="toc-num">3</div>HW FPS / Frame-Rate POV</a>
+      <a class="toc-item" href="#pov4"><div class="toc-num">4</div>API Level Retention POV</a>
+      <a class="toc-item" href="#pov5"><div class="toc-num">5</div>RAM Distribution POV</a>
+      <a class="toc-item" href="#pov6"><div class="toc-num">6</div>SOC Manufacturer POV</a>
+      <a class="toc-item" href="#pov7"><div class="toc-num">7</div>Device Tier POV</a>
+      <a class="toc-item" href="#codec-names"><div class="toc-num">8</div>Top Codec Names Deep-Dive</a>
+      <a class="toc-item" href="#devices"><div class="toc-num">9</div>Top Device Signals</a>
+      <a class="toc-item" href="#scoring"><div class="toc-num">10</div>Scoring Model &amp; Summary</a>
+    </div>
+  </div>
+
+  <!-- ══════════════════════ 0 · GOODNESS DEFINITION ══════════════════════ -->
+  <div class="section" id="goodness">
+    <div class="section-header">
+      <div class="section-num">0</div>
+      <div>
+        <h2>What is Feature Goodness?</h2>
+        <p>Framework definition and scoring dimensions</p>
+      </div>
+    </div>
+
+    <div class="insight info">
+      <strong>Definition</strong>
+      Feature Goodness is a composite metric that quantifies the <em>real-world reach and quality</em> of a
+      feature across your actual install base. A feature scores high when it works correctly
+      and efficiently on the largest share of devices, across all meaningful hardware and software constraints.
+    </div>
+
+    <div class="formula-box">
+      <h3>Goodness Score Formula</h3>
+      <div class="formula">
+        G = w<sub>codec</sub>·S<sub>codec</sub> + w<sub>resolution</sub>·S<sub>res</sub> + w<sub>fps</sub>·S<sub>fps</sub>
+          + w<sub>api</sub>·S<sub>api</sub> + w<sub>ram</sub>·S<sub>ram</sub>
+          + w<sub>soc</sub>·S<sub>soc</sub> + w<sub>tier</sub>·S<sub>tier</sub>
+        <br/>
+        <span>where each S∈[0,1] represents weighted % of install base covered, and all w sum to 1.0</span>
+      </div>
+    </div>
+
+    <div class="card-grid">
+      <div class="card accent-l">
+        <h3>Codec Support</h3>
+        <div class="big text-accent">HW + SW</div>
+        <div class="sub">Can the device decode/encode the required MIME type? Prefer HW path for efficiency.</div>
+      </div>
+      <div class="card accent2-l">
+        <h3>Resolution Capability</h3>
+        <div class="big text-accent2">4K / 8K</div>
+        <div class="sub">Does the device hardware support the minimum resolution tier the feature requires?</div>
+      </div>
+      <div class="card accent3-l">
+        <h3>FPS Capability</h3>
+        <div class="big text-accent3">120–960+</div>
+        <div class="sub">Is the target FPS achievable in hardware? Slo-mo / high-frame-rate features depend on this.</div>
+      </div>
+      <div class="card accent4-l">
+        <h3>API Level</h3>
+        <div class="big text-accent4">API 33+</div>
+        <div class="sub">What share of traffic is retained when a minimum Android API level is required?</div>
+      </div>
+      <div class="card accent5-l">
+        <h3>RAM Budget</h3>
+        <div class="big text-accent5">4–8 GB</div>
+        <div class="sub">Does the device have enough RAM to run the feature without OOM or degraded performance?</div>
+      </div>
+      <div class="card accent-l">
+        <h3>SOC Vendor</h3>
+        <div class="big text-accent">MTK / QTI</div>
+        <div class="sub">Vendor-specific codec paths (OMX vs C2) impact feature implementation choices.</div>
+      </div>
+      <div class="card accent2-l">
+        <h3>Device Tier</h3>
+        <div class="big text-accent2">MED / HIGH</div>
+        <div class="sub">Overall device quality tier (CPU, GPU, memory) determines expected user experience.</div>
+      </div>
+    </div>
+
+    <div class="insight success">
+      <strong>How to read this report</strong>
+      Each POV section below provides raw data, key signals, and a <strong>Reach %</strong> — the share of
+      install-base devices that satisfy the threshold for that dimension. Multiply these together
+      (or use the weighted formula) to get the expected goodness of a specific feature.
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- ══════════════════════ 1 · CODEC ══════════════════════ -->
+  <div class="section" id="pov1">
+    <div class="section-header">
+      <div class="section-num">1</div>
+      <div>
+        <h2>POV 1 — Codec Support</h2>
+        <p>Hardware &amp; Software decoder presence across the install base</p>
+      </div>
+    </div>
+
+    <div class="insight info">
+      <strong>Why it matters</strong>
+      If your feature produces or consumes a specific container/codec, every device that
+      <em>lacks</em> that codec (even in SW) is a hard exclusion. Devices with HW support
+      deliver better performance, lower power draw, and higher maximum bitrates.
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Codec (MIME)</th>
+            <th>Overall %</th>
+            <th>HW Support %</th>
+            <th>SW Support %</th>
+            <th>HW-only Delta</th>
+            <th>Tier</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>video/hevc</strong> <span class="chip">H.265</span></td>
+            <td><div class="bar-wrap"><div class="bar-bg"><div class="bar-fill" style="width:100%;background:#6c63ff"></div></div><span class="bar-label">100%</span></div></td>
+            <td>100%</td>
+            <td>99.9%</td>
+            <td class="text-green">0%</td>
+            <td><span class="badge green">Universal</span></td>
+          </tr>
+          <tr>
+            <td><strong>video/avc</strong> <span class="chip">H.264</span></td>
+            <td><div class="bar-wrap"><div class="bar-bg"><div class="bar-fill" style="width:100%;background:#6c63ff"></div></div><span class="bar-label">100%</span></div></td>
+            <td>100%</td>
+            <td>99.9%</td>
+            <td class="text-green">0%</td>
+            <td><span class="badge green">Universal</span></td>
+          </tr>
+          <tr>
+            <td><strong>video/x-vnd.on2.vp9</strong> <span class="chip">VP9</span></td>
+            <td><div class="bar-wrap"><div class="bar-bg"><div class="bar-fill" style="width:100%;background:#6c63ff"></div></div><span class="bar-label">100%</span></div></td>
+            <td>97.3%</td>
+            <td>99.9%</td>
+            <td class="text-yellow">2.7%</td>
+            <td><span class="badge green">Universal</span></td>
+          </tr>
+          <tr>
+            <td><strong>video/mp4v-es</strong> <span class="chip">MPEG-4</span></td>
+            <td><div class="bar-wrap"><div class="bar-bg"><div class="bar-fill" style="width:100%;background:#6c63ff"></div></div><span class="bar-label">100%</span></div></td>
+            <td>65.5%</td>
+            <td>99.9%</td>
+            <td class="text-yellow">34.5%</td>
+            <td><span class="badge green">Universal</span></td>
+          </tr>
+          <tr>
+            <td><strong>video/x-vnd.on2.vp8</strong> <span class="chip">VP8</span></td>
+            <td><div class="bar-wrap"><div class="bar-bg"><div class="bar-fill" style="width:100%;background:#6c63ff"></div></div><span class="bar-label">100%</span></div></td>
+            <td>39.0%</td>
+            <td>99.9%</td>
+            <td class="text-red">61.0%</td>
+            <td><span class="badge green">Universal SW</span></td>
+          </tr>
+          <tr>
+            <td><strong>video/av01</strong> <span class="chip">AV1</span></td>
+            <td><div class="bar-wrap"><div class="bar-bg"><div class="bar-fill" style="width:97.7%;background:#00d4aa"></div></div><span class="bar-label">97.7%</span></div></td>
+            <td>11.6%</td>
+            <td>97.7%</td>
+            <td class="text-red">86.1%</td>
+            <td><span class="badge teal">Near-Universal</span></td>
+          </tr>
+          <tr>
+            <td><strong>video/apv</strong> <span class="chip">APV</span></td>
+            <td><div class="bar-wrap"><div class="bar-bg"><div class="bar-fill" style="width:30.6%;background:#ffd166"></div></div><span class="bar-label">30.6%</span></div></td>
+            <td>0.06%</td>
+            <td>30.6%</td>
+            <td class="text-red">99.9%</td>
+            <td><span class="badge yellow">Emerging</span></td>
+          </tr>
+          <tr>
+            <td><strong>video/mpeg2</strong></td>
+            <td><div class="bar-wrap"><div class="bar-bg"><div class="bar-fill" style="width:37%;background:#ff6b6b"></div></div><span class="bar-label">37%</span></div></td>
+            <td>33.7%</td>
+            <td>3.2%</td>
+            <td class="text-green">—</td>
+            <td><span class="badge red">Niche</span></td>
+          </tr>
+          <tr>
+            <td><strong>video/x-ms-wmv</strong> <span class="chip">WMV</span></td>
+            <td><div class="bar-wrap"><div class="bar-bg"><div class="bar-fill" style="width:29.3%;background:#ff6b6b"></div></div><span class="bar-label">29.3%</span></div></td>
+            <td>18.7%</td>
+            <td>11.4%</td>
+            <td>—</td>
+            <td><span class="badge red">Legacy</span></td>
+          </tr>
+          <tr>
+            <td><strong>video/dolby-vision</strong></td>
+            <td><div class="bar-wrap"><div class="bar-bg"><div class="bar-fill" style="width:4.6%;background:#ff6b6b"></div></div><span class="bar-label">4.6%</span></div></td>
+            <td>4.6%</td>
+            <td>0%</td>
+            <td>HW-only</td>
+            <td><span class="badge red">Premium Only</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="two-col">
+      <div class="insight success">
+        <strong>High-Goodness Codecs</strong>
+        <ul class="bullets">
+          <li><strong>H.265 / H.264</strong> — 100% HW reach. Zero exclusion. Best foundation for any video feature.</li>
+          <li><strong>VP9</strong> — 97.3% HW, 100% overall. Excellent for streaming (WebM/YouTube path).</li>
+          <li><strong>AV1</strong> — 97.7% reach via SW fallback; only 11.6% HW. Acceptable for decode-only features;
+              avoid for real-time encode/live features on mid-range devices.</li>
+        </ul>
+      </div>
+      <div class="insight warn">
+        <strong>Risk Signals</strong>
+        <ul class="bullets">
+          <li><strong>APV</strong> — Only 30.6% SW reach, 0.06% HW. Goodness floor is very low for any APV-dependent feature.</li>
+          <li><strong>VP8</strong> — Universal SW but only 39% HW. Features requiring real-time VP8 encode will degrade on 61% of fleet.</li>
+          <li><strong>Dolby Vision</strong> — 4.6% reach; purely premium. Good for high-tier exclusive features only.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="insight info">
+      <strong>Recommendation for Codec Dimension (S<sub>codec</sub>)</strong>
+      Use <em>Overall %</em> as the reach score for features where SW fallback is acceptable.
+      Use <em>HW %</em> as the reach score for performance-sensitive features (live encode, 4K playback, power-constrained scenarios).
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- ══════════════════════ 2 · HW RESOLUTION ══════════════════════ -->
+  <div class="section" id="pov2">
+    <div class="section-header">
+      <div class="section-num">2</div>
+      <div>
+        <h2>POV 2 — HW Resolution Reach</h2>
+        <p>Maximum hardware-decoded resolution tier across the install base</p>
+      </div>
+    </div>
+
+    <div class="insight info">
+      <strong>Why it matters</strong>
+      Resolution is the most visible quality dimension. A feature that outputs or requires
+      4K decode will be limited by the ~87.7% of devices that have at least 4K HW capability
+      (4K + 8K). Exceeding a device's HW maximum falls back to SW decode — killing battery
+      and causing frame-drops on mid-range hardware.
+    </div>
+
+    <div class="card-grid">
+      <div class="card accent2-l">
+        <h3>2K (1440p)</h3>
+        <div class="big text-accent2">47.0%</div>
+        <div class="sub">73.1M devices — largest single tier</div>
+      </div>
+      <div class="card accent-l">
+        <h3>4K (2160p)</h3>
+        <div class="big text-accent">40.7%</div>
+        <div class="sub">63.4M devices — broad high-quality reach</div>
+      </div>
+      <div class="card accent4-l">
+        <h3>8K (4320p)</h3>
+        <div class="big text-accent4">10.7%</div>
+        <div class="sub">16.6M devices — premium flagship tier</div>
+      </div>
+      <div class="card accent3-l">
+        <h3>FHD (1080p)</h3>
+        <div class="big text-accent3">1.6%</div>
+        <div class="sub">2.5M devices — legacy / constrained tier</div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Resolution Threshold</th><th>Devices Covered (Cumulative)</th><th>% Reach</th><th>Feature Goodness Impact</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>≥ FHD (1080p)</td>
+            <td>155.7M</td>
+            <td class="text-green"><strong>100%</strong></td>
+            <td><span class="badge green">Full fleet</span></td>
+          </tr>
+          <tr>
+            <td>≥ 2K (1440p)</td>
+            <td>153.1M</td>
+            <td class="text-green"><strong>98.4%</strong></td>
+            <td><span class="badge green">Near-full</span></td>
+          </tr>
+          <tr>
+            <td>≥ 4K (2160p)</td>
+            <td>80.0M</td>
+            <td class="text-yellow"><strong>51.4%</strong></td>
+            <td><span class="badge yellow">Majority</span></td>
+          </tr>
+          <tr>
+            <td>≥ 8K (4320p)</td>
+            <td>16.6M</td>
+            <td class="text-red"><strong>10.7%</strong></td>
+            <td><span class="badge red">Premium only</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="insight warn">
+      <strong>8K-only features</strong> reach only 10.7% of the install base — a Goodness score
+      of ≈0.11 on this dimension alone. Pair with a 4K fallback to recover the 51.4% tier.
+    </div>
+    <div class="insight success">
+      <strong>Best practice</strong> Feature designs targeting ≤ 4K HW decode achieve &gt;51% reach on this dimension.
+      Features that gracefully downscale to 2K/1440p hit 98.4%+ and are effectively universal.
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- ══════════════════════ 3 · HW FPS ══════════════════════ -->
+  <div class="section" id="pov3">
+    <div class="section-header">
+      <div class="section-num">3</div>
+      <div>
+        <h2>POV 3 — HW Frame-Rate Capability</h2>
+        <p>Maximum hardware FPS tier across the install base</p>
+      </div>
+    </div>
+
+    <div class="insight info">
+      <strong>Why it matters</strong>
+      Frame-rate capability determines whether features like slow-motion capture,
+      high-frame-rate (HFR) playback, or sports-mode recording are achievable in hardware.
+      Software interpolation exists, but hardware capture defines true quality.
+    </div>
+
+    <div class="card-grid">
+      <div class="card accent-l">
+        <h3>960+ FPS (Ultra Slo-Mo)</h3>
+        <div class="big text-accent">73.6%</div>
+        <div class="sub">114.5M devices — dominant tier</div>
+      </div>
+      <div class="card accent4-l">
+        <h3>120 – 240 FPS</h3>
+        <div class="big text-accent4">26.4%</div>
+        <div class="sub">41.2M devices — mainstream high-FPS</div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>FPS Threshold</th><th>Devices Covered</th><th>% Reach</th><th>Feature Goodness Impact</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>≥ 120 FPS</td>
+            <td>155.7M</td>
+            <td class="text-green"><strong>100%</strong></td>
+            <td><span class="badge green">Full fleet</span></td>
+          </tr>
+          <tr>
+            <td>≥ 960 FPS (Ultra Slo-Mo)</td>
+            <td>114.5M</td>
+            <td class="text-green"><strong>73.6%</strong></td>
+            <td><span class="badge green">Strong majority</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="insight success">
+      <strong>Key signal</strong> 73.6% of devices support Ultra Slo-Mo (≥960fps) in hardware —
+      a surprisingly high reach for what might seem like a premium feature. Any feature requiring
+      only ≥120 FPS is effectively universal across this dataset.
+    </div>
+    <div class="insight warn">
+      <strong>Dependency</strong> High FPS capture heavily depends on the SOC's ISP and camera hardware.
+      Combine this dimension with SOC tier (POV 6) for accurate goodness estimation.
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- ══════════════════════ 4 · API RETENTION ══════════════════════ -->
+  <div class="section" id="pov4">
+    <div class="section-header">
+      <div class="section-num">4</div>
+      <div>
+        <h2>POV 4 — Android API Level Retention</h2>
+        <p>Traffic retained as minimum API requirements increase</p>
+      </div>
+    </div>
+
+    <div class="insight info">
+      <strong>Why it matters</strong>
+      Every Android API level requirement is a hard gate. Devices below the minimum API
+      are permanently excluded — they cannot receive the feature at all. This dimension
+      directly translates to "retained traffic %" for any given minSdkVersion choice.
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Min API Level</th>
+            <th>Android Version</th>
+            <th>Install Base (incremental)</th>
+            <th>Cumulative % Retained</th>
+            <th>Traffic Lost</th>
+            <th>Assessment</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="badge blue">API 25</span></td>
+            <td>Android 7.1</td>
+            <td>77,604</td>
+            <td class="text-green"><strong>100%</strong></td>
+            <td>0%</td>
+            <td><span class="badge green">No loss</span></td>
+          </tr>
+          <tr>
+            <td><span class="badge blue">API 27</span></td>
+            <td>Android 8.1</td>
+            <td>830,943</td>
+            <td class="text-green"><strong>99.95%</strong></td>
+            <td>0.05%</td>
+            <td><span class="badge green">Negligible</span></td>
+          </tr>
+          <tr>
+            <td><span class="badge blue">API 28</span></td>
+            <td>Android 9</td>
+            <td>1,338,667</td>
+            <td class="text-green"><strong>99.42%</strong></td>
+            <td>0.58%</td>
+            <td><span class="badge green">Negligible</span></td>
+          </tr>
+          <tr>
+            <td><span class="badge blue">API 29</span></td>
+            <td>Android 10</td>
+            <td>6,784,501</td>
+            <td class="text-green"><strong>98.56%</strong></td>
+            <td>1.44%</td>
+            <td><span class="badge green">Negligible</span></td>
+          </tr>
+          <tr>
+            <td><span class="badge blue">API 30</span></td>
+            <td>Android 11</td>
+            <td>7,546,731</td>
+            <td class="text-yellow"><strong>94.20%</strong></td>
+            <td>5.8%</td>
+            <td><span class="badge yellow">Minor loss</span></td>
+          </tr>
+          <tr>
+            <td><span class="badge blue">API 31</span></td>
+            <td>Android 12</td>
+            <td>9,300,921</td>
+            <td class="text-yellow"><strong>89.35%</strong></td>
+            <td>10.65%</td>
+            <td><span class="badge yellow">Moderate</span></td>
+          </tr>
+          <tr>
+            <td><span class="badge purple">API 33</span></td>
+            <td>Android 13</td>
+            <td>14,453,845</td>
+            <td class="text-yellow"><strong>83.38%</strong></td>
+            <td>16.62%</td>
+            <td><span class="badge yellow">Notable</span></td>
+          </tr>
+          <tr>
+            <td><span class="badge purple">API 34</span></td>
+            <td>Android 14</td>
+            <td>19,186,974</td>
+            <td class="text-red"><strong>74.09%</strong></td>
+            <td>25.91%</td>
+            <td><span class="badge red">Significant</span></td>
+          </tr>
+          <tr>
+            <td><span class="badge purple">API 35</span></td>
+            <td>Android 15</td>
+            <td>43,581,623</td>
+            <td class="text-red"><strong>61.76%</strong></td>
+            <td>38.24%</td>
+            <td><span class="badge red">Major loss</span></td>
+          </tr>
+          <tr>
+            <td><span class="badge purple">API 36</span></td>
+            <td>Android 16</td>
+            <td>52,563,708</td>
+            <td class="text-red"><strong>33.77%</strong></td>
+            <td>66.23%</td>
+            <td><span class="badge red">Majority excluded</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="two-col">
+      <div class="insight success">
+        <strong>Sweet spot: API 29–31</strong>
+        Requiring Android 10 (API 29) retains 98.56% of traffic — an excellent goodness score.
+        Jumping to API 31 (Android 12) still retains 89.35%, acceptable for modern features.
+      </div>
+      <div class="insight danger">
+        <strong>Caution: API 35+</strong>
+        Features requiring Android 15 (API 35) exclude 38% of the fleet.
+        API 36 (Android 16) excludes 66% — reserve for next-gen exclusive capabilities only.
+      </div>
+    </div>
+
+    <div class="insight warn">
+      <strong>New API feature pattern</strong> When a new API introduced in Android 14+ is used,
+      consider a graceful degradation path for API &lt;34 devices. This recovers the
+      ~26% excluded users with a reduced experience rather than zero experience.
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- ══════════════════════ 5 · RAM ══════════════════════ -->
+  <div class="section" id="pov5">
+    <div class="section-header">
+      <div class="section-num">5</div>
+      <div>
+        <h2>POV 5 — RAM Distribution</h2>
+        <p>Memory tier breakdown across the analyzed install base</p>
+      </div>
+    </div>
+
+    <div class="insight info">
+      <strong>Why it matters</strong>
+      RAM directly constrains in-process buffer sizes, codec pipeline depth, ML model
+      loading, and multi-threaded decode. Features requiring large frame buffers (4K/8K),
+      ML-assisted effects, or simultaneous encode+decode pipelines have a hard floor
+      on minimum RAM.
+    </div>
+
+    <div class="card-grid">
+      <div class="card accent3-l">
+        <h3>&lt; 4 GB</h3>
+        <div class="big text-accent3">1.9%</div>
+        <div class="sub">18M devices — severely constrained</div>
+      </div>
+      <div class="card accent4-l">
+        <h3>4 GB</h3>
+        <div class="big text-accent4">20.9%</div>
+        <div class="sub">196M devices — budget mid-range</div>
+      </div>
+      <div class="card accent-l">
+        <h3>6 GB</h3>
+        <div class="big text-accent">33.9%</div>
+        <div class="sub">318M devices — largest segment</div>
+      </div>
+      <div class="card accent2-l">
+        <h3>8 GB</h3>
+        <div class="big text-accent2">37.8%</div>
+        <div class="sub">355M devices — comfortable tier</div>
+      </div>
+      <div class="card accent5-l">
+        <h3>12 GB</h3>
+        <div class="big text-accent5">5.2%</div>
+        <div class="sub">48M devices — high-end</div>
+      </div>
+      <div class="card accent-l">
+        <h3>&gt; 12 GB</h3>
+        <div class="big text-accent">0.4%</div>
+        <div class="sub">3.7M devices — flagship</div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Min RAM Requirement</th><th>Devices Covered (Cumulative)</th><th>% Reach</th><th>Feature Fit</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>≥ 1 GB (no practical limit)</td>
+            <td>940.5M</td>
+            <td class="text-green"><strong>100%</strong></td>
+            <td>Light features (stream player, thumbnail, clip trim)</td>
+          </tr>
+          <tr>
+            <td>≥ 4 GB</td>
+            <td>921.8M</td>
+            <td class="text-green"><strong>98.0%</strong></td>
+            <td>Standard HD decode, basic effects pipeline</td>
+          </tr>
+          <tr>
+            <td>≥ 6 GB</td>
+            <td>725.2M</td>
+            <td class="text-yellow"><strong>77.1%</strong></td>
+            <td>4K playback, multi-stream, ML thumbnail</td>
+          </tr>
+          <tr>
+            <td>≥ 8 GB</td>
+            <td>406.7M</td>
+            <td class="text-yellow"><strong>43.3%</strong></td>
+            <td>Real-time ML effects, simultaneous encode+decode</td>
+          </tr>
+          <tr>
+            <td>≥ 12 GB</td>
+            <td>52.1M</td>
+            <td class="text-red"><strong>5.5%</strong></td>
+            <td>Large model inference on-device (7B+ parameter models)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="insight success">
+      <strong>Primary install base is 6–8 GB.</strong> 71.7% of devices sit in the 6 GB + 8 GB tiers.
+      Features designed to run within 6 GB reach 77% of the fleet; within 8 GB they reach 43%.
+    </div>
+    <div class="insight warn">
+      <strong>4 GB remains significant.</strong> 20.9% of devices are 4 GB. These are mostly
+      budget mid-range (Redmi 10A, vivo Y16, Oppo A17 etc.). Features that crash
+      or OOM on 4 GB devices lose 1 in 5 users.
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- ══════════════════════ 6 · SOC ══════════════════════ -->
+  <div class="section" id="pov6">
+    <div class="section-header">
+      <div class="section-num">6</div>
+      <div>
+        <h2>POV 6 — SOC Manufacturer Distribution</h2>
+        <p>Chip vendor breakdown and codec-path implications</p>
+      </div>
+    </div>
+
+    <div class="insight info">
+      <strong>Why it matters</strong>
+      SOC vendor determines the codec path (OMX vs MediaCodec C2), the HW ISP capability,
+      the GPU API (OpenGL/Vulkan tier), and vendor-specific bugs/quirks. A feature relying on
+      a vendor-specific codec name, camera HAL, or GPU extension has its reach capped by that
+      vendor's install-base share.
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>SOC Manufacturer</th>
+            <th>Install Base</th>
+            <th>% Share</th>
+            <th>Primary Codec Path</th>
+            <th>Notable Codecs</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Mediatek</strong></td>
+            <td>653.8M</td>
+            <td>
+              <div class="bar-wrap"><div class="bar-bg"><div class="bar-fill" style="width:69.5%;background:#6c63ff"></div></div><span class="bar-label text-accent">69.5%</span></div>
+            </td>
+            <td>OMX.MTK.* / c2.mtk.*</td>
+            <td>HEVC, AVC, VP9, AV1, MPEG2, VC1</td>
+          </tr>
+          <tr>
+            <td><strong>QTI (Snapdragon)</strong></td>
+            <td>165.8M</td>
+            <td>
+              <div class="bar-wrap"><div class="bar-bg"><div class="bar-fill" style="width:17.6%;background:#00d4aa"></div></div><span class="bar-label text-accent2">17.6%</span></div>
+            </td>
+            <td>OMX.qcom.* / c2.qti.*</td>
+            <td>HEVC, AVC, VP9, AV1, Dolby Vision</td>
+          </tr>
+          <tr>
+            <td><strong>Spreadtrum</strong></td>
+            <td>28.5M</td>
+            <td>
+              <div class="bar-wrap"><div class="bar-bg"><div class="bar-fill" style="width:3.0%;background:#ffd166"></div></div><span class="bar-label">3.0%</span></div>
+            </td>
+            <td>c2.unisoc.*</td>
+            <td>AVC, HEVC, VP9, VP8, AV1</td>
+          </tr>
+          <tr>
+            <td><strong>Samsung Exynos</strong></td>
+            <td>18.8M</td>
+            <td>
+              <div class="bar-wrap"><div class="bar-bg"><div class="bar-fill" style="width:2.0%;background:#4ecdc4"></div></div><span class="bar-label">2.0%</span></div>
+            </td>
+            <td>c2.exynos.* / OMX.Exynos.*</td>
+            <td>HEVC, AVC, VP8, VP9, AV1</td>
+          </tr>
+          <tr>
+            <td><strong>Qualcomm (legacy)</strong></td>
+            <td>10.2M</td>
+            <td>
+              <div class="bar-wrap"><div class="bar-bg"><div class="bar-fill" style="width:1.1%;background:#ff6b6b"></div></div><span class="bar-label">1.1%</span></div>
+            </td>
+            <td>OMX.qcom.*</td>
+            <td>AVC, HEVC (older paths)</td>
+          </tr>
+          <tr>
+            <td><strong>Google Tensor</strong></td>
+            <td>221K</td>
+            <td>
+              <div class="bar-wrap"><div class="bar-bg"><div class="bar-fill" style="width:0.02%;background:#ff6b6b"></div></div><span class="bar-label">0.02%</span></div>
+            </td>
+            <td>c2.google.* / c2.android.*</td>
+            <td>AV1 (HW), all SW codecs</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="two-col">
+      <div class="insight warn">
+        <strong>Mediatek dominance (69.5%)</strong>
+        Any feature with MTK-specific codec bugs or OMX deprecation issues affects
+        7 in 10 devices. MTK-specific workarounds are high-priority fixes.
+      </div>
+      <div class="insight info">
+        <strong>QTI at 17.6%</strong>
+        Snapdragon path (OMX.qcom / c2.qti) covers 1 in 6 devices. QTI-specific paths
+        for Dolby Vision and AV1 HW decode are relevant only for this segment.
+      </div>
+    </div>
+
+    <div class="insight success">
+      <strong>Universal codec strategy</strong> Features targeting the standard Android MediaCodec API
+      (c2.android.*, OMX.google.*) work across all SOC vendors via SW fallback,
+      achieving 100% reach but at variable quality. Combine with HW codec presence
+      checks per-vendor for performance-sensitive paths.
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- ══════════════════════ 7 · DEVICE TIER ══════════════════════ -->
+  <div class="section" id="pov7">
+    <div class="section-header">
+      <div class="section-num">7</div>
+      <div>
+        <h2>POV 7 — Device Tier Distribution</h2>
+        <p>LOW / MED / HIGH classification by overall device capability</p>
+      </div>
+    </div>
+
+    <div class="insight info">
+      <strong>Why it matters</strong>
+      Device tier is a composite signal of CPU speed, GPU capability, RAM, storage I/O,
+      and camera hardware. Features tuned only for HIGH-tier devices exclude 86.6% of
+      the install base. MED-tier is the realistic target for mass-market features.
+    </div>
+
+    <div class="card-grid">
+      <div class="card accent-l">
+        <h3>MED Tier</h3>
+        <div class="big text-accent">82.3%</div>
+        <div class="sub">736M install base · 1,180 device models</div>
+      </div>
+      <div class="card accent2-l">
+        <h3>HIGH Tier</h3>
+        <div class="big text-accent2">13.3%</div>
+        <div class="sub">119M install base · 480 device models</div>
+      </div>
+      <div class="card accent3-l">
+        <h3>LOW Tier</h3>
+        <div class="big text-accent3">4.4%</div>
+        <div class="sub">39M install base · 129 device models</div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Min Tier Required</th><th>Install Base Covered</th><th>% Reach</th><th>Feature Positioning</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>≥ LOW (all devices)</td>
+            <td>894M</td>
+            <td class="text-green"><strong>100%</strong></td>
+            <td>Core playback, basic features</td>
+          </tr>
+          <tr>
+            <td>≥ MED</td>
+            <td>855M</td>
+            <td class="text-green"><strong>95.6%</strong></td>
+            <td>Effects, filters, smart features</td>
+          </tr>
+          <tr>
+            <td>HIGH only</td>
+            <td>119M</td>
+            <td class="text-yellow"><strong>13.3%</strong></td>
+            <td>Premium real-time AI, Dolby Vision, 8K</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="insight warn">
+      <strong>MED is the mass-market tier.</strong> 65.9% of device <em>models</em> are MED.
+      Features that run well on MED tier (e.g., MT6835, Adreno 619, Mali G57) reach 95.6%
+      of the install base. This is the right primary target for any feature intended at scale.
+    </div>
+    <div class="insight info">
+      <strong>LOW-tier is a long-tail risk.</strong> 4.4% of devices (39M) are LOW tier — this
+      includes Redmi 10A (MT6762), Oppo A17 (MT6765), vivo Y16. These are often 3–4 GB RAM
+      devices on Android 29–31. Features that degrade gracefully (lower bitrate, disable effects)
+      on LOW tier avoid alienating this segment entirely.
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- ══════════════════════ 8 · CODEC NAMES DEEP-DIVE ══════════════════════ -->
+  <div class="section" id="codec-names">
+    <div class="section-header">
+      <div class="section-num">8</div>
+      <div>
+        <h2>Codec Names Deep-Dive</h2>
+        <p>Individual hardware decoder components and their fleet presence</p>
+      </div>
+    </div>
+
+    <div class="insight info">
+      <strong>Why it matters</strong>
+      Feature code that selects a specific codec by name (e.g., for low-latency mode or
+      secure playback) must account for which named decoders exist on the fleet.
+      The top decoders by linked-device count reveal which implementations are universal
+      versus vendor-specific.
+    </div>
+
+    <div class="two-col">
+      <div>
+        <h3 style="margin-bottom:.75rem;font-size:1rem;">Top SW Decoders (Universal)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Codec Name</th><th>MIME</th><th>Devices</th></tr></thead>
+            <tbody>
+              <tr><td>OMX.google.hevc.decoder</td><td>video/hevc</td><td>1,798</td></tr>
+              <tr><td>OMX.google.h264.decoder</td><td>video/avc</td><td>1,798</td></tr>
+              <tr><td>OMX.google.vp9.decoder</td><td>video/x-vnd.on2.vp9</td><td>1,798</td></tr>
+              <tr><td>OMX.google.vp8.decoder</td><td>video/x-vnd.on2.vp8</td><td>1,798</td></tr>
+              <tr><td>c2.android.hevc.decoder</td><td>video/hevc</td><td>1,751</td></tr>
+              <tr><td>c2.android.avc.decoder</td><td>video/avc</td><td>1,751</td></tr>
+              <tr><td>c2.android.av1.decoder</td><td>video/av01</td><td>1,749</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <h3 style="margin-bottom:.75rem;font-size:1rem;">Top HW Decoders (MTK Dominant)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Codec Name</th><th>MIME</th><th>Devices</th></tr></thead>
+            <tbody>
+              <tr><td>OMX.MTK.VIDEO.DECODER.AVC</td><td>video/avc</td><td>1,111</td></tr>
+              <tr><td>OMX.MTK.VIDEO.DECODER.HEVC</td><td>video/hevc</td><td>1,109</td></tr>
+              <tr><td>OMX.MTK.VIDEO.DECODER.VP9</td><td>video/x-vnd.on2.vp9</td><td>1,070</td></tr>
+              <tr><td>c2.mtk.avc.decoder</td><td>video/avc</td><td>1,003</td></tr>
+              <tr><td>c2.mtk.hevc.decoder</td><td>video/hevc</td><td>1,002</td></tr>
+              <tr><td>c2.mtk.vp9.decoder</td><td>video/x-vnd.on2.vp9</td><td>974</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="insight success">
+      <strong>OMX → C2 migration signal</strong>
+      Both OMX.MTK.* and c2.mtk.* appear in top decoders with similar device counts,
+      confirming the MTK fleet is in a mixed OMX/C2 state. Features using the standard
+      <code>MediaCodecList</code> API to enumerate available decoders dynamically are
+      more resilient than hardcoding codec names.
+    </div>
+    <div class="insight warn">
+      <strong>Secure decoder considerations</strong>
+      Secure variants (*.secure) exist for AVC, HEVC, VP9 across all major vendors.
+      DRM-enabled features requiring secure decode have good coverage on Mediatek and
+      Qualcomm device populations, but need explicit testing on Spreadtrum (Unisoc) devices.
+    </div>
+    <div class="insight info">
+      <strong>Low-latency decoder variants</strong>
+      <code>.low_latency</code> codec variants exist for QTI and MTK for AVC, HEVC, VP9.
+      Present on ~397–66 devices respectively. Low-latency mode features should gracefully
+      fall back to standard mode on unsupported devices (majority of fleet).
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- ══════════════════════ 9 · TOP DEVICES ══════════════════════ -->
+  <div class="section" id="devices">
+    <div class="section-header">
+      <div class="section-num">9</div>
+      <div>
+        <h2>Top Device Signals</h2>
+        <p>Representative devices that define the install-base center of mass</p>
+      </div>
+    </div>
+
+    <div class="insight info">
+      <strong>Why it matters</strong>
+      The top 20 devices by install base collectively represent a large fraction of real-world
+      usage. Their SOC, RAM, and Android version define the "typical" device profile that a
+      feature must work well on. Stability metrics (ANR rate, crash rate) on these devices
+      are a direct goodness signal.
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Device</th>
+            <th>SOC</th>
+            <th>RAM</th>
+            <th>API Levels</th>
+            <th>Screen</th>
+            <th>Install Base</th>
+            <th>ANR Rate</th>
+            <th>Crash Rate</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td>vivo T2x 5G (V2225)</td><td><span class="chip">MTK MT6833</span></td><td>8 GB</td><td>33–35</td><td>1080×2408</td><td>2.36M</td><td class="text-green">0.09%</td><td class="text-green">0.08%</td></tr>
+          <tr><td>2</td><td>vivo Y31 Pro 5G (V2437)</td><td><span class="chip">MTK MT6878</span></td><td>8 GB</td><td>35–36</td><td>1080×2408</td><td>2.23M</td><td class="text-green">0.05%</td><td class="text-green">0.05%</td></tr>
+          <tr><td>3</td><td>Motorola moto g96 5G</td><td><span class="chip">QTI SM7435</span></td><td>8–12 GB</td><td>34–36</td><td>1080×2400</td><td>1.99M</td><td class="text-green">0.01%</td><td class="text-green">0.10%</td></tr>
+          <tr><td>4</td><td>OnePlus Nord N30 5G</td><td><span class="chip">QTI SM6375</span></td><td>8 GB</td><td>33–35</td><td>1080×2400</td><td>1.90M</td><td class="text-green">0.06%</td><td class="text-yellow">0.16%</td></tr>
+          <tr><td>5</td><td>vivo Y28s 5G (V2346)</td><td><span class="chip">MTK MT6835</span></td><td>8 GB</td><td>34–35</td><td>720×1612</td><td>1.90M</td><td class="text-yellow">0.28%</td><td class="text-green">0.05%</td></tr>
+          <tr><td>6</td><td>vivo Y29 5G (V2420)</td><td><span class="chip">MTK MT6835</span></td><td>8 GB</td><td>34–35</td><td>720×1608</td><td>1.86M</td><td class="text-green">0.15%</td><td class="text-green">0.04%</td></tr>
+          <tr><td>7</td><td>Oppo A3 Pro 5G (OP5B05L1)</td><td><span class="chip">MTK MT6835</span></td><td>8 GB</td><td>34–36</td><td>720×1604</td><td>1.85M</td><td class="text-green">0.08%</td><td class="text-green">0.07%</td></tr>
+          <tr><td>8</td><td>Oppo K13x 5G (OP5EF7L1)</td><td><span class="chip">MTK MT6835</span></td><td>8 GB</td><td>35–36</td><td>720×1604</td><td>1.84M</td><td class="text-green">0.09%</td><td class="text-green">0.08%</td></tr>
+          <tr><td>9</td><td>Redmi 10A</td><td><span class="chip">MTK MT6762</span></td><td>4–6 GB</td><td>29–30</td><td>720×1600</td><td>1.48M</td><td class="text-red">0.51%</td><td class="text-yellow">0.18%</td></tr>
+          <tr><td>10</td><td>Samsung Galaxy A14 5G</td><td><span class="chip">Samsung s5e8535</span></td><td>4–8 GB</td><td>33–35</td><td>1080×2408</td><td>1.36M</td><td class="text-green">0.03%</td><td class="text-green">0.07%</td></tr>
+          <tr><td>11</td><td>Samsung Galaxy S24 Ultra</td><td><span class="chip">QTI SM8650</span></td><td>12 GB</td><td>34–36</td><td>1440×3120</td><td>0.76M</td><td class="text-green">0.00%</td><td class="text-green">0.09%</td></tr>
+          <tr><td>12</td><td>vivo 2034 (SDM439)</td><td><span class="chip">QC SDM439</span></td><td>3 GB</td><td>30</td><td>720×1600</td><td>0.76M</td><td class="text-red">0.87%</td><td class="text-yellow">0.13%</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="two-col">
+      <div class="insight success">
+        <strong>Representative mid-range profile</strong>
+        The center of mass is <strong>MTK MT6835 + 8 GB RAM + API 34–36 + 720p screen</strong>
+        (vivo/Oppo/Realme cluster). Features optimised for this profile reach the majority of the
+        install base with good performance.
+      </div>
+      <div class="insight warn">
+        <strong>Legacy outliers to track</strong>
+        Redmi 10A (MT6762, API 29–30, 4 GB, 0.51% ANR) and vivo 2034 (SDM439, API 30, 3 GB,
+        0.87% ANR) signal that the bottom of the fleet has materially higher instability.
+        Features must be tested on ≤4 GB, API ≤30 profiles.
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- ══════════════════════ 10 · SCORING SUMMARY ══════════════════════ -->
+  <div class="section" id="scoring">
+    <div class="section-header">
+      <div class="section-num">10</div>
+      <div>
+        <h2>Feature Goodness Scoring Model</h2>
+        <p>Putting it all together — worked examples and weight recommendations</p>
+      </div>
+    </div>
+
+    <div class="insight info">
+      <strong>How to apply the model</strong>
+      For each new feature, fill in the table below with the minimum requirement on each
+      dimension, read the corresponding Reach % from the data, apply a weight based on
+      how central that dimension is to the feature, and sum to get G ∈ [0, 1].
+      G &gt; 0.80 = high goodness; G 0.60–0.80 = acceptable; G &lt; 0.60 = redesign recommended.
+    </div>
+
+    <div class="formula-box">
+      <h3>Suggested Default Weights (adjust per feature type)</h3>
+      <div class="formula">
+        w<sub>codec</sub> = 0.25 &nbsp;&nbsp;
+        <span>// Core enabler: feature is useless without codec support</span><br/>
+        w<sub>api</sub> = 0.20 &nbsp;&nbsp;&nbsp;&nbsp;
+        <span>// Hard gate: API level controls feature availability</span><br/>
+        w<sub>tier</sub> = 0.20 &nbsp;&nbsp;&nbsp;&nbsp;
+        <span>// Overall capability; correlates with user experience</span><br/>
+        w<sub>ram</sub> = 0.15 &nbsp;&nbsp;&nbsp;&nbsp;
+        <span>// Memory determines pipeline size and stability</span><br/>
+        w<sub>res</sub> = 0.10 &nbsp;&nbsp;&nbsp;&nbsp;
+        <span>// Limits output quality if feature requires HW decode</span><br/>
+        w<sub>fps</sub> = 0.05 &nbsp;&nbsp;&nbsp;&nbsp;
+        <span>// Important mainly for slo-mo / HFR features</span><br/>
+        w<sub>soc</sub> = 0.05 &nbsp;&nbsp;&nbsp;&nbsp;
+        <span>// Vendor quirks; often handled via runtime checks</span>
+      </div>
+    </div>
+
+    <h3 style="margin-bottom:1rem;font-size:1.05rem;">Worked Examples</h3>
+
+    <!-- Example 1 -->
+    <div class="card" style="margin-bottom:1.25rem;border:1px solid var(--border)">
+      <h3 style="font-size:1rem;text-transform:none;letter-spacing:0;color:var(--accent2);margin-bottom:.75rem;">
+        Example A — HFR (High Frame Rate) 4K Playback Feature</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Dimension</th><th>Requirement</th><th>Reach %</th><th>Weight</th><th>Contribution</th></tr></thead>
+          <tbody>
+            <tr><td>Codec</td><td>HEVC HW decode</td><td>100%</td><td>0.25</td><td class="text-green">0.250</td></tr>
+            <tr><td>Resolution</td><td>≥ 4K HW</td><td>51.4%</td><td>0.10</td><td class="text-yellow">0.051</td></tr>
+            <tr><td>FPS</td><td>≥ 120 FPS</td><td>100%</td><td>0.05</td><td class="text-green">0.050</td></tr>
+            <tr><td>API Level</td><td>API ≥ 31</td><td>89.4%</td><td>0.20</td><td class="text-green">0.179</td></tr>
+            <tr><td>RAM</td><td>≥ 6 GB</td><td>77.1%</td><td>0.15</td><td class="text-yellow">0.116</td></tr>
+            <tr><td>SOC</td><td>Any (MTK+QTI)</td><td>87.1%</td><td>0.05</td><td class="text-green">0.044</td></tr>
+            <tr><td>Device Tier</td><td>≥ MED</td><td>95.6%</td><td>0.20</td><td class="text-green">0.191</td></tr>
+            <tr style="background:rgba(108,99,255,.08)"><td colspan="4"><strong>Feature Goodness Score (G)</strong></td><td><strong class="text-accent" style="font-size:1.2rem;">0.881</strong> <span class="badge green">High</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Example 2 -->
+    <div class="card" style="margin-bottom:1.25rem;border:1px solid var(--border)">
+      <h3 style="font-size:1rem;text-transform:none;letter-spacing:0;color:var(--accent4);margin-bottom:.75rem;">
+        Example B — Real-Time AV1 SW-Encode at 8K (Cutting-Edge Feature)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Dimension</th><th>Requirement</th><th>Reach %</th><th>Weight</th><th>Contribution</th></tr></thead>
+          <tbody>
+            <tr><td>Codec</td><td>AV1 HW encode</td><td>11.6%</td><td>0.25</td><td class="text-red">0.029</td></tr>
+            <tr><td>Resolution</td><td>≥ 8K HW</td><td>10.7%</td><td>0.10</td><td class="text-red">0.011</td></tr>
+            <tr><td>FPS</td><td>≥ 960 FPS</td><td>73.6%</td><td>0.05</td><td class="text-yellow">0.037</td></tr>
+            <tr><td>API Level</td><td>API ≥ 34</td><td>74.1%</td><td>0.20</td><td class="text-yellow">0.148</td></tr>
+            <tr><td>RAM</td><td>≥ 8 GB</td><td>43.3%</td><td>0.15</td><td class="text-red">0.065</td></tr>
+            <tr><td>SOC</td><td>QTI SM8+ only</td><td>~3%</td><td>0.05</td><td class="text-red">0.002</td></tr>
+            <tr><td>Device Tier</td><td>HIGH only</td><td>13.3%</td><td>0.20</td><td class="text-red">0.027</td></tr>
+            <tr style="background:rgba(239,68,68,.06)"><td colspan="4"><strong>Feature Goodness Score (G)</strong></td><td><strong class="text-red" style="font-size:1.2rem;">0.319</strong> <span class="badge red">Low — Redesign</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="insight danger" style="margin-top:.75rem">
+        <strong>Recommendation:</strong> Offer this as an opt-in premium feature on HIGH-tier devices only,
+        not as a default product investment. SW AV1 encode with 4K max and graceful degradation
+        would recover to G ≈ 0.70+.
+      </div>
+    </div>
+
+    <!-- Example 3 -->
+    <div class="card" style="margin-bottom:1.25rem;border:1px solid var(--border)">
+      <h3 style="font-size:1rem;text-transform:none;letter-spacing:0;color:var(--accent5);margin-bottom:.75rem;">
+        Example C — Standard Video Clip Trimming / H.264 Remux Feature</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Dimension</th><th>Requirement</th><th>Reach %</th><th>Weight</th><th>Contribution</th></tr></thead>
+          <tbody>
+            <tr><td>Codec</td><td>AVC (any)</td><td>100%</td><td>0.25</td><td class="text-green">0.250</td></tr>
+            <tr><td>Resolution</td><td>≥ FHD</td><td>100%</td><td>0.10</td><td class="text-green">0.100</td></tr>
+            <tr><td>FPS</td><td>≥ 120 FPS</td><td>100%</td><td>0.05</td><td class="text-green">0.050</td></tr>
+            <tr><td>API Level</td><td>API ≥ 29</td><td>98.6%</td><td>0.20</td><td class="text-green">0.197</td></tr>
+            <tr><td>RAM</td><td>≥ 4 GB</td><td>98.1%</td><td>0.15</td><td class="text-green">0.147</td></tr>
+            <tr><td>SOC</td><td>Any</td><td>100%</td><td>0.05</td><td class="text-green">0.050</td></tr>
+            <tr><td>Device Tier</td><td>≥ LOW</td><td>100%</td><td>0.20</td><td class="text-green">0.200</td></tr>
+            <tr style="background:rgba(34,197,94,.06)"><td colspan="4"><strong>Feature Goodness Score (G)</strong></td><td><strong class="text-green" style="font-size:1.2rem;">0.994</strong> <span class="badge green">Excellent</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Thresholds table -->
+    <h3 style="margin-bottom:1rem;font-size:1.05rem;">Goodness Score Interpretation</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Score Range</th><th>Label</th><th>Action</th></tr></thead>
+        <tbody>
+          <tr><td class="text-green"><strong>0.90 – 1.00</strong></td><td><span class="badge green">Excellent</span></td><td>Ship with confidence. Works for effectively all users.</td></tr>
+          <tr><td class="text-green"><strong>0.80 – 0.90</strong></td><td><span class="badge green">High</span></td><td>Ship. Minor degradation paths for &lt;20% edge cases needed.</td></tr>
+          <tr><td class="text-yellow"><strong>0.65 – 0.80</strong></td><td><span class="badge yellow">Acceptable</span></td><td>Ship with caveats. Define and document degradation experience for excluded users.</td></tr>
+          <tr><td class="text-yellow"><strong>0.50 – 0.65</strong></td><td><span class="badge yellow">Marginal</span></td><td>Review design. Consider relaxing requirements or adding SW fallback paths.</td></tr>
+          <tr><td class="text-red"><strong>0.30 – 0.50</strong></td><td><span class="badge red">Low</span></td><td>Redesign. Feature will exclude or degrade for majority. Target subset/premium only.</td></tr>
+          <tr><td class="text-red"><strong>0.00 – 0.30</strong></td><td><span class="badge red">Poor</span></td><td>Do not ship at scale. Proof-of-concept or exclusive premium lab feature only.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- ══════════════════════ QUICK REFERENCE ══════════════════════ -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-num" style="background:var(--accent2)">★</div>
+      <div>
+        <h2>Quick-Reference: Reach % at Common Thresholds</h2>
+        <p>Copy these numbers into your feature spec for immediate goodness estimation</p>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Dimension</th><th>Threshold</th><th>Reach %</th><th>Notes</th></tr>
+        </thead>
+        <tbody>
+          <tr><td rowspan="4"><strong>Codec</strong></td><td>HEVC / AVC (any)</td><td class="text-green">100%</td><td>SW + HW universal</td></tr>
+          <tr><td>VP9 (any)</td><td class="text-green">100%</td><td>97.3% HW</td></tr>
+          <tr><td>AV1 (SW)</td><td class="text-green">97.7%</td><td>Only 11.6% HW</td></tr>
+          <tr><td>APV (any)</td><td class="text-red">30.6%</td><td>Emerging, avoid as requirement</td></tr>
+          <tr><td rowspan="4"><strong>Resolution</strong></td><td>≥ FHD (1080p)</td><td class="text-green">100%</td><td></td></tr>
+          <tr><td>≥ 2K (1440p)</td><td class="text-green">98.4%</td><td></td></tr>
+          <tr><td>≥ 4K (2160p)</td><td class="text-yellow">51.4%</td><td></td></tr>
+          <tr><td>≥ 8K (4320p)</td><td class="text-red">10.7%</td><td>Premium only</td></tr>
+          <tr><td rowspan="2"><strong>FPS</strong></td><td>≥ 120 FPS</td><td class="text-green">100%</td><td></td></tr>
+          <tr><td>≥ 960 FPS</td><td class="text-green">73.6%</td><td>Ultra slo-mo</td></tr>
+          <tr><td rowspan="5"><strong>API Level</strong></td><td>API ≥ 29</td><td class="text-green">98.6%</td><td>Android 10</td></tr>
+          <tr><td>API ≥ 31</td><td class="text-green">89.4%</td><td>Android 12</td></tr>
+          <tr><td>API ≥ 33</td><td class="text-yellow">83.4%</td><td>Android 13</td></tr>
+          <tr><td>API ≥ 34</td><td class="text-yellow">74.1%</td><td>Android 14</td></tr>
+          <tr><td>API ≥ 35</td><td class="text-red">61.8%</td><td>Android 15</td></tr>
+          <tr><td rowspan="4"><strong>RAM</strong></td><td>≥ 4 GB</td><td class="text-green">98.1%</td><td></td></tr>
+          <tr><td>≥ 6 GB</td><td class="text-yellow">77.1%</td><td></td></tr>
+          <tr><td>≥ 8 GB</td><td class="text-yellow">43.3%</td><td></td></tr>
+          <tr><td>≥ 12 GB</td><td class="text-red">5.5%</td><td>Flagship only</td></tr>
+          <tr><td rowspan="2"><strong>Device Tier</strong></td><td>≥ MED</td><td class="text-green">95.6%</td><td>Mass market</td></tr>
+          <tr><td>HIGH only</td><td class="text-red">13.3%</td><td>Premium</td></tr>
+          <tr><td rowspan="2"><strong>SOC</strong></td><td>MTK + QTI (combined)</td><td class="text-green">87.1%</td><td>Top 2 vendors</td></tr>
+          <tr><td>QTI only</td><td class="text-yellow">18.7%</td><td>Snapdragon fleet</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ══════════════════════ FOOTER ══════════════════════ -->
+  <footer>
+    <p>Feature Goodness Estimation Report &nbsp;·&nbsp; Video Platform &nbsp;·&nbsp; Data sourced from PM Codec Support, HW Resolution, HW FPS, API Retention, RAM/SOC Distribution, Device Tier &amp; Catalog datasets</p>
+    <p style="margin-top:.5rem;">Generated May 2026 &nbsp;·&nbsp; All install-base figures approximate</p>
+  </footer>
+
+</div>
+</body>
+</html>
