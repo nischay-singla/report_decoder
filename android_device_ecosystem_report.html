@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Android Device Ecosystem – Platform Intelligence Report</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    /* ──────────────────────────────────────────── */
+    /*  Global Reset & Tokens                       */
+    /* ──────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:          #0d1117;
+      --surface:     #161b22;
+      --surface-alt: #1f2937;
+      --border:      #30363d;
+      --text:        #e6edf3;
+      --muted:       #8b949e;
+      --accent-blue: #58a6ff;
+      --accent-teal: #39d353;
+      --accent-gold: #f0b429;
+      --accent-pink: #f778ba;
+      --accent-red:  #ff7b72;
+      --accent-purple:#d2a8ff;
+      --radius:      12px;
+      --shadow:      0 4px 24px rgba(0,0,0,.5);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      font-size: 15px;
+      line-height: 1.65;
+    }
+
+    /* ──────────────────────────────────────────── */
+    /*  Typography                                  */
+    /* ──────────────────────────────────────────── */
+    h1,h2,h3,h4 { font-weight: 700; letter-spacing: -.4px; }
+    h1  { font-size: 2.6rem; }
+    h2  { font-size: 1.7rem; margin-bottom: .6rem; }
+    h3  { font-size: 1.15rem; color: var(--accent-blue); margin-bottom: .5rem; }
+    p   { color: var(--muted); margin-bottom: .75rem; }
+    a   { color: var(--accent-blue); text-decoration: none; }
+    strong { color: var(--text); }
+
+    /* ──────────────────────────────────────────── */
+    /*  Layout                                      */
+    /* ──────────────────────────────────────────── */
+    .wrapper      { max-width: 1280px; margin: 0 auto; padding: 0 24px; }
+    .section      { padding: 56px 0; border-bottom: 1px solid var(--border); }
+    .section:last-child { border-bottom: none; }
+    .grid-2       { display: grid; grid-template-columns: repeat(2,1fr); gap: 24px; }
+    .grid-3       { display: grid; grid-template-columns: repeat(3,1fr); gap: 24px; }
+    .grid-4       { display: grid; grid-template-columns: repeat(4,1fr); gap: 24px; }
+    @media(max-width:900px)  { .grid-3,.grid-4 { grid-template-columns:repeat(2,1fr); } }
+    @media(max-width:600px)  { .grid-2,.grid-3,.grid-4 { grid-template-columns:1fr; } }
+
+    /* ──────────────────────────────────────────── */
+    /*  Header / Hero                               */
+    /* ──────────────────────────────────────────── */
+    .hero {
+      background: linear-gradient(135deg, #0d1117 0%, #161b22 60%, #1a2332 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 72px 0 60px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse 60% 50% at 70% 40%, rgba(88,166,255,.08) 0%, transparent 70%);
+    }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(88,166,255,.1); border: 1px solid rgba(88,166,255,.25);
+      border-radius: 999px; padding: 4px 16px; font-size: .78rem;
+      color: var(--accent-blue); margin-bottom: 24px; letter-spacing: .5px;
+      text-transform: uppercase;
+    }
+    .hero h1 { color: #fff; margin-bottom: 16px; }
+    .hero p  { font-size: 1.05rem; max-width: 640px; color: #8b949e; }
+    .meta-row {
+      display: flex; gap: 32px; margin-top: 32px; flex-wrap: wrap;
+    }
+    .meta-item { display: flex; flex-direction: column; gap: 2px; }
+    .meta-label { font-size: .72rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+    .meta-value { font-size: 1rem; font-weight: 600; color: var(--text); }
+
+    /* ──────────────────────────────────────────── */
+    /*  Nav                                         */
+    /* ──────────────────────────────────────────── */
+    nav.toc {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(22,27,34,.92); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    nav.toc ul {
+      display: flex; list-style: none; gap: 2px;
+      padding: 0 24px; max-width: 1280px; margin: 0 auto;
+      overflow-x: auto; scrollbar-width: none;
+    }
+    nav.toc ul::-webkit-scrollbar { display: none; }
+    nav.toc li a {
+      display: block; padding: 14px 16px; font-size: .82rem;
+      color: var(--muted); white-space: nowrap;
+      border-bottom: 2px solid transparent; transition: .2s;
+    }
+    nav.toc li a:hover { color: var(--text); border-bottom-color: var(--accent-blue); }
+
+    /* ──────────────────────────────────────────── */
+    /*  Cards                                       */
+    /* ──────────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    /* KPI cards */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(200px,1fr)); gap: 16px; margin-top: 32px; }
+    .kpi {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      position: relative; overflow: hidden;
+    }
+    .kpi::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    }
+    .kpi.blue::before  { background: var(--accent-blue); }
+    .kpi.teal::before  { background: var(--accent-teal); }
+    .kpi.gold::before  { background: var(--accent-gold); }
+    .kpi.pink::before  { background: var(--accent-pink); }
+    .kpi.red::before   { background: var(--accent-red); }
+    .kpi.purple::before{ background: var(--accent-purple); }
+    .kpi-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin-bottom: 6px; }
+    .kpi-value { font-size: 2rem; font-weight: 700; color: var(--text); line-height: 1; }
+    .kpi-sub   { font-size: .78rem; color: var(--muted); margin-top: 4px; }
+
+    /* ──────────────────────────────────────────── */
+    /*  Section headings                            */
+    /* ──────────────────────────────────────────── */
+    .section-header { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 28px; }
+    .section-icon {
+      width: 44px; height: 44px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.25rem; flex-shrink: 0;
+    }
+    .icon-blue   { background: rgba(88,166,255,.15);  color: var(--accent-blue); }
+    .icon-teal   { background: rgba(57,211,83,.15);   color: var(--accent-teal); }
+    .icon-gold   { background: rgba(240,180,41,.15);  color: var(--accent-gold); }
+    .icon-pink   { background: rgba(247,120,186,.15); color: var(--accent-pink); }
+    .icon-purple { background: rgba(210,168,255,.15); color: var(--accent-purple); }
+    .icon-red    { background: rgba(255,123,114,.15); color: var(--accent-red); }
+    .section-header-text h2 { margin-bottom: 4px; }
+
+    /* ──────────────────────────────────────────── */
+    /*  Chart containers                            */
+    /* ──────────────────────────────────────────── */
+    .chart-wrap { position: relative; height: 300px; }
+    .chart-wrap-lg { position: relative; height: 400px; }
+    .chart-wrap-sm { position: relative; height: 220px; }
+
+    /* ──────────────────────────────────────────── */
+    /*  Tables                                      */
+    /* ──────────────────────────────────────────── */
+    .table-scroll { overflow-x: auto; }
+    table {
+      width: 100%; border-collapse: collapse; font-size: .85rem;
+    }
+    thead tr { border-bottom: 2px solid var(--border); }
+    thead th { padding: 10px 14px; text-align: left; color: var(--muted);
+               font-weight: 600; font-size: .75rem; text-transform: uppercase; letter-spacing: .6px; }
+    tbody tr { border-bottom: 1px solid var(--border); transition: background .15s; }
+    tbody tr:hover { background: rgba(255,255,255,.03); }
+    tbody td { padding: 10px 14px; color: var(--text); }
+    .badge {
+      display: inline-block; padding: 2px 10px; border-radius: 999px;
+      font-size: .72rem; font-weight: 600; letter-spacing: .4px;
+    }
+    .badge-high   { background: rgba(57,211,83,.15);   color: #39d353; }
+    .badge-med    { background: rgba(240,180,41,.15);  color: #f0b429; }
+    .badge-low    { background: rgba(255,123,114,.15); color: #ff7b72; }
+    .badge-hw     { background: rgba(88,166,255,.15);  color: #58a6ff; }
+    .badge-sw     { background: rgba(210,168,255,.15); color: #d2a8ff; }
+
+    /* Progress bar */
+    .pbar-wrap { display: flex; align-items: center; gap: 10px; }
+    .pbar { flex: 1; height: 6px; background: var(--border); border-radius: 999px; overflow: hidden; }
+    .pbar-fill { height: 100%; border-radius: 999px; }
+
+    /* Insight box */
+    .insight {
+      background: rgba(88,166,255,.06);
+      border-left: 3px solid var(--accent-blue);
+      border-radius: 0 8px 8px 0;
+      padding: 14px 18px; margin-top: 20px;
+      font-size: .88rem; color: var(--text);
+    }
+    .insight strong { color: var(--accent-blue); }
+
+    /* Codec table rows */
+    .codec-yes { color: var(--accent-teal); font-weight: 600; }
+    .codec-partial { color: var(--accent-gold); font-weight: 600; }
+    .codec-no { color: var(--accent-red); font-weight: 600; }
+
+    /* ──────────────────────────────────────────── */
+    /*  Footer                                      */
+    /* ──────────────────────────────────────────── */
+    footer {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 32px 0; text-align: center;
+      color: var(--muted); font-size: .82rem;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════ HERO ═══ -->
+<header class="hero">
+  <div class="wrapper">
+    <div class="hero-badge">🌐 Platform Intelligence</div>
+    <h1>Android Device Ecosystem<br>Intelligence Report</h1>
+    <p>
+      A comprehensive analysis of hardware capabilities, codec support, RAM distribution,
+      SoC landscape, OS API coverage, and performance tiers across the active Android install base.
+    </p>
+    <div class="meta-row">
+      <div class="meta-item"><span class="meta-label">Total Devices Tracked</span><span class="meta-value">879+ Models</span></div>
+      <div class="meta-item"><span class="meta-label">Analyzed Install Base</span><span class="meta-value">~940 M sessions</span></div>
+      <div class="meta-item"><span class="meta-label">Top-Volume Threshold</span><span class="meta-value">≥ 0.01% share</span></div>
+      <div class="meta-item"><span class="meta-label">Report Date</span><span class="meta-value">May 2026</span></div>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════ TOC ═════ -->
+<nav class="toc">
+  <ul>
+    <li><a href="#summary">Executive Summary</a></li>
+    <li><a href="#performance">Performance Tiers</a></li>
+    <li><a href="#soc">SoC Landscape</a></li>
+    <li><a href="#ram">RAM Distribution</a></li>
+    <li><a href="#codecs">Codec Support</a></li>
+    <li><a href="#resolution">Resolution &amp; FPS</a></li>
+    <li><a href="#api">OS API Retention</a></li>
+    <li><a href="#devices">Top Devices</a></li>
+    <li><a href="#codec-names">Codec Ecosystem</a></li>
+  </ul>
+</nav>
+
+<main class="wrapper">
+
+  <!-- ═══════════════════════════════════ EXEC SUMMARY ═══ -->
+  <section id="summary" class="section">
+    <div class="section-header">
+      <div class="section-icon icon-blue">📊</div>
+      <div class="section-header-text">
+        <h2>Executive Summary</h2>
+        <p>Key headline metrics across the entire analyzed Android install base.</p>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi blue">
+        <div class="kpi-label">Dominant Tier</div>
+        <div class="kpi-value">MED</div>
+        <div class="kpi-sub">82.3% of install base · 1,180 models</div>
+      </div>
+      <div class="kpi teal">
+        <div class="kpi-label">H.265 / HEVC HW</div>
+        <div class="kpi-value">100%</div>
+        <div class="kpi-sub">Hardware decoder on every device</div>
+      </div>
+      <div class="kpi gold">
+        <div class="kpi-label">AV1 HW Availability</div>
+        <div class="kpi-value">11.6%</div>
+        <div class="kpi-sub">97.7% total reach via SW fallback</div>
+      </div>
+      <div class="kpi pink">
+        <div class="kpi-label">Primary RAM Band</div>
+        <div class="kpi-value">8 GB</div>
+        <div class="kpi-sub">37.8% of sessions – single largest bucket</div>
+      </div>
+      <div class="kpi red">
+        <div class="kpi-label">Lead SoC Vendor</div>
+        <div class="kpi-value">MediaTek</div>
+        <div class="kpi-sub">69.5% of analyzed install base</div>
+      </div>
+      <div class="kpi purple">
+        <div class="kpi-label">API 33+ Traffic</div>
+        <div class="kpi-value">83.4%</div>
+        <div class="kpi-sub">Android 13 or newer retained</div>
+      </div>
+      <div class="kpi blue">
+        <div class="kpi-label">2K+ HW Resolution</div>
+        <div class="kpi-value">98.4%</div>
+        <div class="kpi-sub">2K, 4K, and 8K combined HW decoding</div>
+      </div>
+      <div class="kpi teal">
+        <div class="kpi-label">High-FPS Capable</div>
+        <div class="kpi-value">73.6%</div>
+        <div class="kpi-sub">960+ FPS ultra slow-motion HW support</div>
+      </div>
+    </div>
+
+    <div class="insight">
+      <strong>Key Takeaway:</strong> The Android install base is dominated by mid-tier (MED) MediaTek-powered devices
+      with 6–8 GB RAM running Android 13–14 (API 33–34). HEVC and AVC hardware decoding is universal.
+      AV1 hardware acceleration is still nascent at 11.6%, though software fallback delivers 97.7% reach —
+      making AV1 deployable today at some performance cost on the long tail.
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════ PERFORMANCE TIERS ═══ -->
+  <section id="performance" class="section">
+    <div class="section-header">
+      <div class="section-icon icon-gold">🏆</div>
+      <div class="section-header-text">
+        <h2>Device Performance Tiers</h2>
+        <p>Distribution of devices and session share across LOW, MED, and HIGH performance categories.</p>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Model Count by Tier</h3>
+        <div class="chart-wrap"><canvas id="tierModelChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Install Base Share by Tier</h3>
+        <div class="chart-wrap"><canvas id="tierTrafficChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="grid-3" style="margin-top:24px;">
+      <div class="card">
+        <h3>HIGH Tier</h3>
+        <p>Premium-segment devices with flagship or upper-mid SoCs (e.g. Snapdragon 8-series, Dimensity 9000+).</p>
+        <div class="pbar-wrap"><strong style="width:80px;color:var(--accent-teal)">480 models</strong><div class="pbar"><div class="pbar-fill" style="width:26.8%;background:var(--accent-teal)"></div></div><strong>26.8%</strong></div>
+        <div class="pbar-wrap" style="margin-top:10px"><strong style="width:80px;color:var(--accent-teal)">13.3% share</strong><div class="pbar"><div class="pbar-fill" style="width:13.3%;background:var(--accent-teal)"></div></div></div>
+        <div class="insight" style="margin-top:12px">Despite representing over a quarter of model diversity, HIGH devices capture only <strong>13.3%</strong> of sessions — fragmentation at the top.</div>
+      </div>
+      <div class="card">
+        <h3>MED Tier</h3>
+        <p>Mid-range mainstream devices — the dominant volume band, representing the typical Android user.</p>
+        <div class="pbar-wrap"><strong style="width:80px;color:var(--accent-gold)">1,180 models</strong><div class="pbar"><div class="pbar-fill" style="width:65.9%;background:var(--accent-gold)"></div></div><strong>65.9%</strong></div>
+        <div class="pbar-wrap" style="margin-top:10px"><strong style="width:80px;color:var(--accent-gold)">82.3% share</strong><div class="pbar"><div class="pbar-fill" style="width:82.3%;background:var(--accent-gold)"></div></div></div>
+        <div class="insight" style="margin-top:12px">MED is the strategic sweet spot — <strong>65.9%</strong> of model SKUs and <strong>82.3%</strong> of the install base. Optimizing for MED is optimizing for the majority.</div>
+      </div>
+      <div class="card">
+        <h3>LOW Tier</h3>
+        <p>Entry-level devices, often with limited RAM, older SoCs, and constrained decode capabilities.</p>
+        <div class="pbar-wrap"><strong style="width:80px;color:var(--accent-red)">129 models</strong><div class="pbar"><div class="pbar-fill" style="width:7.2%;background:var(--accent-red)"></div></div><strong>7.2%</strong></div>
+        <div class="pbar-wrap" style="margin-top:10px"><strong style="width:80px;color:var(--accent-red)">4.4% share</strong><div class="pbar"><div class="pbar-fill" style="width:4.4%;background:var(--accent-red)"></div></div></div>
+        <div class="insight" style="margin-top:12px">LOW devices are a small but real segment. Key considerations: limited RAM (&lt;4 GB), possible FHD caps, and SW-only codec fallbacks on some models.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════ SOC ═══ -->
+  <section id="soc" class="section">
+    <div class="section-header">
+      <div class="section-icon icon-blue">⚡</div>
+      <div class="section-header-text">
+        <h2>SoC Manufacturer Landscape</h2>
+        <p>Breakdown of silicon vendors powering the install base, by session share.</p>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>SoC Vendor Distribution</h3>
+        <div class="chart-wrap"><canvas id="socChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Vendor Breakdown &amp; Context</h3>
+        <div class="table-scroll">
+          <table>
+            <thead><tr>
+              <th>Vendor</th><th>Install Base</th><th>Share</th><th>Key Devices</th>
+            </tr></thead>
+            <tbody>
+              <tr>
+                <td><strong>MediaTek</strong></td>
+                <td>653,816,046</td>
+                <td><div class="pbar-wrap"><div class="pbar"><div class="pbar-fill" style="width:69.5%;background:var(--accent-blue)"></div></div><strong>69.5%</strong></div></td>
+                <td>vivo T2x, OPPO K13x, Redmi 13C</td>
+              </tr>
+              <tr>
+                <td><strong>Qualcomm (QTI)</strong></td>
+                <td>165,768,415</td>
+                <td><div class="pbar-wrap"><div class="pbar"><div class="pbar-fill" style="width:17.6%;background:var(--accent-teal)"></div></div><strong>17.6%</strong></div></td>
+                <td>Moto g96, OnePlus Nord, Redmi Note</td>
+              </tr>
+              <tr>
+                <td><strong>Spreadtrum (Unisoc)</strong></td>
+                <td>28,474,681</td>
+                <td><div class="pbar-wrap"><div class="pbar"><div class="pbar-fill" style="width:3.03%;background:var(--accent-gold)"></div></div><strong>3.03%</strong></div></td>
+                <td>realme narzo, motorola g35</td>
+              </tr>
+              <tr>
+                <td><strong>Samsung LSI</strong></td>
+                <td>18,773,929</td>
+                <td><div class="pbar-wrap"><div class="pbar"><div class="pbar-fill" style="width:2%;background:var(--accent-pink)"></div></div><strong>2.00%</strong></div></td>
+                <td>Galaxy A14, Galaxy A35, Pixel 9</td>
+              </tr>
+              <tr>
+                <td><strong>Qualcomm (legacy)</strong></td>
+                <td>10,157,771</td>
+                <td><div class="pbar-wrap"><div class="pbar"><div class="pbar-fill" style="width:1.08%;background:var(--accent-purple)"></div></div><strong>1.08%</strong></div></td>
+                <td>Older Snapdragon flagships</td>
+              </tr>
+              <tr>
+                <td><strong>Google (Tensor)</strong></td>
+                <td>221,382</td>
+                <td><div class="pbar-wrap"><div class="pbar"><div class="pbar-fill" style="width:.02%;background:var(--accent-red)"></div></div><strong>0.02%</strong></div></td>
+                <td>Pixel 6a, 7a, 8, 9</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="insight">
+          <strong>MediaTek's dominance</strong> is driven by cost-optimized mid-range SoCs (MT6835, MT6878, MT6897) widely
+          adopted by vivo, OPPO, realme, and Samsung's budget lines. Qualcomm retains the premium/flagship segment.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════ RAM ═══ -->
+  <section id="ram" class="section">
+    <div class="section-header">
+      <div class="section-icon icon-teal">🧠</div>
+      <div class="section-header-text">
+        <h2>RAM Distribution</h2>
+        <p>Memory tier breakdown across the analyzed install base. Directly impacts codec buffering capacity and background process retention.</p>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>RAM Tier Breakdown</h3>
+        <div class="chart-wrap"><canvas id="ramChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Cumulative RAM Coverage &amp; Implications</h3>
+        <div style="display:flex;flex-direction:column;gap:12px;margin-top:8px">
+          <div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="font-size:.82rem;color:var(--muted)">&lt;4 GB — Entry / constrained</span><strong style="color:var(--accent-red)">1.92% · 18M</strong></div>
+            <div class="pbar"><div class="pbar-fill" style="width:1.92%;background:var(--accent-red)"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="font-size:.82rem;color:var(--muted)">4 GB — Budget mainstream</span><strong style="color:var(--accent-gold)">20.91% · 196M</strong></div>
+            <div class="pbar"><div class="pbar-fill" style="width:20.91%;background:var(--accent-gold)"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="font-size:.82rem;color:var(--muted)">6 GB — Mid-range sweet spot</span><strong style="color:var(--accent-blue)">33.87% · 318M</strong></div>
+            <div class="pbar"><div class="pbar-fill" style="width:33.87%;background:var(--accent-blue)"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="font-size:.82rem;color:var(--muted)">8 GB — Upper-mid / peak volume</span><strong style="color:var(--accent-teal)">37.76% · 355M</strong></div>
+            <div class="pbar"><div class="pbar-fill" style="width:37.76%;background:var(--accent-teal)"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="font-size:.82rem;color:var(--muted)">12 GB — Upper segment</span><strong style="color:var(--accent-purple)">5.15% · 48M</strong></div>
+            <div class="pbar"><div class="pbar-fill" style="width:5.15%;background:var(--accent-purple)"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="font-size:.82rem;color:var(--muted)">&gt;12 GB — Flagship</span><strong style="color:var(--accent-pink)">0.39% · 3.7M</strong></div>
+            <div class="pbar"><div class="pbar-fill" style="width:.39%;background:var(--accent-pink)"></div></div>
+          </div>
+        </div>
+        <div class="insight">
+          Combined 6 GB + 8 GB bands represent <strong>71.6%</strong> of the install base. These devices
+          comfortably handle concurrent HD decode, background services, and modern UI frameworks.
+          The 4 GB band (20.9%) is a significant constraint boundary for memory-intensive codec pipelines.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════ CODECS ═══ -->
+  <section id="codecs" class="section">
+    <div class="section-header">
+      <div class="section-icon icon-pink">🎬</div>
+      <div class="section-header-text">
+        <h2>Codec Support Matrix</h2>
+        <p>Hardware and software decoder availability across the install base for core video formats.</p>
+      </div>
+    </div>
+
+    <!-- Big chart -->
+    <div class="card" style="margin-bottom:24px">
+      <h3>Overall vs HW vs SW Codec Availability (%)</h3>
+      <div class="chart-wrap-lg"><canvas id="codecBarChart"></canvas></div>
+    </div>
+
+    <!-- Codec table -->
+    <div class="card" style="margin-bottom:24px">
+      <h3>Core Codec Support Summary</h3>
+      <div class="table-scroll">
+        <table>
+          <thead><tr>
+            <th>Codec (MIME)</th>
+            <th>Overall Reach</th>
+            <th>HW Decode</th>
+            <th>SW Fallback</th>
+            <th>Strategy</th>
+          </tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>H.264 / AVC</strong><br><code style="font-size:.7rem;color:var(--muted)">video/avc</code></td>
+              <td><span class="codec-yes">100%</span></td>
+              <td><span class="codec-yes">100%</span></td>
+              <td><span class="codec-yes">99.9%</span></td>
+              <td><span class="badge badge-hw">Primary HW Baseline</span></td>
+            </tr>
+            <tr>
+              <td><strong>H.265 / HEVC</strong><br><code style="font-size:.7rem;color:var(--muted)">video/hevc</code></td>
+              <td><span class="codec-yes">100%</span></td>
+              <td><span class="codec-yes">100%</span></td>
+              <td><span class="codec-yes">99.9%</span></td>
+              <td><span class="badge badge-hw">Primary HW Baseline</span></td>
+            </tr>
+            <tr>
+              <td><strong>VP9</strong><br><code style="font-size:.7rem;color:var(--muted)">video/x-vnd.on2.vp9</code></td>
+              <td><span class="codec-yes">100%</span></td>
+              <td><span class="codec-yes">97.3%</span></td>
+              <td><span class="codec-yes">99.9%</span></td>
+              <td><span class="badge badge-hw">Near-Universal HW</span></td>
+            </tr>
+            <tr>
+              <td><strong>AV1</strong><br><code style="font-size:.7rem;color:var(--muted)">video/av01</code></td>
+              <td><span class="codec-yes">97.7%</span></td>
+              <td><span class="codec-partial">11.6%</span></td>
+              <td><span class="codec-yes">97.7%</span></td>
+              <td><span class="badge badge-sw">SW Dominant — HW Emerging</span></td>
+            </tr>
+            <tr>
+              <td><strong>MPEG-4 / MP4V</strong><br><code style="font-size:.7rem;color:var(--muted)">video/mp4v-es</code></td>
+              <td><span class="codec-yes">100%</span></td>
+              <td><span class="codec-yes">65.5%</span></td>
+              <td><span class="codec-yes">99.9%</span></td>
+              <td><span class="badge badge-hw">Mixed HW/SW</span></td>
+            </tr>
+            <tr>
+              <td><strong>H.263 / 3GPP</strong><br><code style="font-size:.7rem;color:var(--muted)">video/3gpp</code></td>
+              <td><span class="codec-yes">100%</span></td>
+              <td><span class="codec-yes">65.5%</span></td>
+              <td><span class="codec-yes">99.9%</span></td>
+              <td><span class="badge badge-hw">Mixed HW/SW</span></td>
+            </tr>
+            <tr>
+              <td><strong>VP8</strong><br><code style="font-size:.7rem;color:var(--muted)">video/x-vnd.on2.vp8</code></td>
+              <td><span class="codec-yes">100%</span></td>
+              <td><span class="codec-partial">39.0%</span></td>
+              <td><span class="codec-yes">99.9%</span></td>
+              <td><span class="badge badge-sw">SW Preferred</span></td>
+            </tr>
+            <tr>
+              <td><strong>MPEG-2</strong><br><code style="font-size:.7rem;color:var(--muted)">video/mpeg2</code></td>
+              <td><span class="codec-partial">37.0%</span></td>
+              <td><span class="codec-partial">33.7%</span></td>
+              <td><span class="codec-partial">3.2%</span></td>
+              <td><span class="badge badge-low">Limited — Avoid</span></td>
+            </tr>
+            <tr>
+              <td><strong>APV (new)</strong><br><code style="font-size:.7rem;color:var(--muted)">video/apv</code></td>
+              <td><span class="codec-partial">30.6%</span></td>
+              <td><span class="codec-partial">&lt;0.1%</span></td>
+              <td><span class="codec-partial">30.6%</span></td>
+              <td><span class="badge badge-sw">Emerging / Professional</span></td>
+            </tr>
+            <tr>
+              <td><strong>WMV / VC-1</strong><br><code style="font-size:.7rem;color:var(--muted)">video/x-ms-wmv</code></td>
+              <td><span class="codec-partial">29.3%</span></td>
+              <td><span class="codec-partial">18.7%</span></td>
+              <td><span class="codec-partial">11.4%</span></td>
+              <td><span class="badge badge-low">Legacy — Avoid</span></td>
+            </tr>
+            <tr>
+              <td><strong>Dolby Vision</strong><br><code style="font-size:.7rem;color:var(--muted)">video/dolby-vision</code></td>
+              <td><span class="codec-partial">4.6%</span></td>
+              <td><span class="codec-partial">4.6%</span></td>
+              <td>0%</td>
+              <td><span class="badge badge-hw">Niche / Premium</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Universal SW Baseline -->
+    <div class="card">
+      <h3>Universal Software Baseline — 100% Device Reach</h3>
+      <p>These Google-provided software decoders are present on every device and serve as the guaranteed fallback layer.</p>
+      <div class="grid-3" style="margin-top:12px">
+        <div style="background:var(--surface-alt);border:1px solid var(--border);border-radius:8px;padding:16px">
+          <div style="color:var(--accent-blue);font-size:.75rem;text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px">H.264 / AVC</div>
+          <code style="font-size:.78rem;color:var(--muted)">OMX.google.h264.decoder</code>
+          <div style="margin-top:8px"><span class="badge badge-hw">100% Reach</span> <span class="badge badge-sw">SW</span></div>
+        </div>
+        <div style="background:var(--surface-alt);border:1px solid var(--border);border-radius:8px;padding:16px">
+          <div style="color:var(--accent-blue);font-size:.75rem;text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px">H.265 / HEVC</div>
+          <code style="font-size:.78rem;color:var(--muted)">OMX.google.hevc.decoder</code>
+          <div style="margin-top:8px"><span class="badge badge-hw">100% Reach</span> <span class="badge badge-sw">SW</span></div>
+        </div>
+        <div style="background:var(--surface-alt);border:1px solid var(--border);border-radius:8px;padding:16px">
+          <div style="color:var(--accent-blue);font-size:.75rem;text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px">VP9</div>
+          <code style="font-size:.78rem;color:var(--muted)">OMX.google.vp9.decoder</code>
+          <div style="margin-top:8px"><span class="badge badge-hw">100% Reach</span> <span class="badge badge-sw">SW</span></div>
+        </div>
+      </div>
+      <div class="insight">
+        <strong>AV1 Software reach (97.7%)</strong> is provided by <code>c2.android.av1.decoder</code> and
+        <code>c2.android.av1-dav1d.decoder</code> present on 1,749 and 1,637 device models respectively —
+        making AV1 viable today with a controlled SW decode CPU budget overhead of ~15–30% vs HEVC HW.
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════ RESOLUTION & FPS ═══ -->
+  <section id="resolution" class="section">
+    <div class="section-header">
+      <div class="section-icon icon-purple">🖥️</div>
+      <div class="section-header-text">
+        <h2>Hardware Resolution &amp; FPS Capabilities</h2>
+        <p>Maximum HW decode resolution tier and frame-rate tier distribution by install base share.</p>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Max HW Decode Resolution Distribution</h3>
+        <div class="chart-wrap"><canvas id="resolutionChart"></canvas></div>
+        <div class="insight" style="margin-top:16px">
+          <strong>87.7%</strong> of the install base can hardware-decode 4K or higher. 8K HW decode capability
+          at <strong>10.7%</strong> is significant — driven largely by Samsung Exynos and MediaTek Dimensity 9000+ chipsets.
+          Pure FHD-capped devices are a marginal 1.6%.
+        </div>
+      </div>
+      <div class="card">
+        <h3>Max HW FPS Tier Distribution</h3>
+        <div class="chart-wrap"><canvas id="fpsChart"></canvas></div>
+        <div class="insight" style="margin-top:16px">
+          A striking <strong>73.6%</strong> of the install base supports 960+ FPS ultra slow-motion at the hardware level.
+          Every device in the catalog supports at least 120–240 FPS HW decode, meaning high-frame-rate
+          content is viable as a universal baseline.
+        </div>
+      </div>
+    </div>
+
+    <!-- Resolution summary table -->
+    <div class="card" style="margin-top:24px">
+      <h3>Resolution Tier Breakdown</h3>
+      <div class="table-scroll">
+        <table>
+          <thead><tr>
+            <th>Resolution Tier</th><th>Label</th><th>Install Base</th><th>Traffic Share</th><th>HW Decode</th>
+          </tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>2K — 1440p</strong></td><td>Wide mainstream</td><td>73,143,807</td>
+              <td><div class="pbar-wrap"><div class="pbar"><div class="pbar-fill" style="width:47%;background:var(--accent-blue)"></div></div><strong>47.0%</strong></div></td>
+              <td><span class="badge badge-hw">✓ HW</span></td>
+            </tr>
+            <tr>
+              <td><strong>4K — 2160p</strong></td><td>Mid-to-upper range</td><td>63,394,817</td>
+              <td><div class="pbar-wrap"><div class="pbar"><div class="pbar-fill" style="width:40.7%;background:var(--accent-teal)"></div></div><strong>40.7%</strong></div></td>
+              <td><span class="badge badge-hw">✓ HW</span></td>
+            </tr>
+            <tr>
+              <td><strong>8K — 4320p</strong></td><td>High-end flagships</td><td>16,607,065</td>
+              <td><div class="pbar-wrap"><div class="pbar"><div class="pbar-fill" style="width:10.7%;background:var(--accent-purple)"></div></div><strong>10.7%</strong></div></td>
+              <td><span class="badge badge-hw">✓ HW</span></td>
+            </tr>
+            <tr>
+              <td><strong>FHD — 1080p</strong></td><td>Entry / constrained</td><td>2,519,828</td>
+              <td><div class="pbar-wrap"><div class="pbar"><div class="pbar-fill" style="width:1.6%;background:var(--accent-gold)"></div></div><strong>1.6%</strong></div></td>
+              <td><span class="badge badge-hw">✓ HW</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════ API RETENTION ═══ -->
+  <section id="api" class="section">
+    <div class="section-header">
+      <div class="section-icon icon-red">📱</div>
+      <div class="section-header-text">
+        <h2>Android OS API Level &amp; Traffic Retention</h2>
+        <p>Cumulative install-base traffic retained when raising the minimum API level requirement.</p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:24px">
+      <h3>Cumulative Traffic Retained by Minimum API Level</h3>
+      <div class="chart-wrap-lg"><canvas id="apiChart"></canvas></div>
+    </div>
+
+    <div class="grid-4">
+      <div class="kpi blue">
+        <div class="kpi-label">API 33 (Android 13)</div>
+        <div class="kpi-value">83.4%</div>
+        <div class="kpi-sub">Traffic retained · 14.5M installs at this API</div>
+      </div>
+      <div class="kpi teal">
+        <div class="kpi-label">API 34 (Android 14)</div>
+        <div class="kpi-value">74.1%</div>
+        <div class="kpi-sub">Traffic retained · 19.2M at this API</div>
+      </div>
+      <div class="kpi gold">
+        <div class="kpi-label">API 35 (Android 15)</div>
+        <div class="kpi-value">61.8%</div>
+        <div class="kpi-sub">Traffic retained · 43.6M at this API</div>
+      </div>
+      <div class="kpi red">
+        <div class="kpi-label">API 36 (Android 16)</div>
+        <div class="kpi-value">33.8%</div>
+        <div class="kpi-sub">Traffic retained · 52.6M at this API</div>
+      </div>
+    </div>
+
+    <div class="insight" style="margin-top:24px">
+      <strong>API 33 (Android 13)</strong> is the most defensible minimum target, retaining 83.4% of traffic
+      while enabling MediaCodec improvements, updated DRM APIs, and better AV1 SW decode.
+      Requiring <strong>API 35+</strong> (Android 15) would cut access to 38.2% of the current active base —
+      a significant user exclusion. <strong>API 36</strong> should be treated as additive feature-gating only, not a minimum.
+    </div>
+
+    <div class="card" style="margin-top:24px">
+      <h3>Per-API Install Base Detail</h3>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Android API</th><th>Android Version</th><th>Install Base at This API</th><th>Cumulative Retained Traffic</th><th>Drop vs Previous</th></tr></thead>
+          <tbody>
+            <tr><td>API 25</td><td>Android 7.1</td><td>77,604</td><td>100.00%</td><td>—</td></tr>
+            <tr><td>API 27</td><td>Android 8.1</td><td>830,943</td><td>99.95%</td><td>-0.05pp</td></tr>
+            <tr><td>API 28</td><td>Android 9</td><td>1,338,667</td><td>99.42%</td><td>-0.53pp</td></tr>
+            <tr><td>API 29</td><td>Android 10</td><td>6,784,501</td><td>98.56%</td><td>-0.86pp</td></tr>
+            <tr><td>API 30</td><td>Android 11</td><td>7,546,731</td><td>94.20%</td><td>-4.36pp</td></tr>
+            <tr><td>API 31</td><td>Android 12</td><td>9,300,921</td><td>89.35%</td><td>-4.85pp</td></tr>
+            <tr><td><strong>API 33</strong></td><td><strong>Android 13</strong></td><td>14,453,845</td><td><strong>83.38%</strong></td><td>-5.97pp</td></tr>
+            <tr><td><strong>API 34</strong></td><td><strong>Android 14</strong></td><td>19,186,974</td><td><strong>74.09%</strong></td><td>-9.29pp</td></tr>
+            <tr><td>API 35</td><td>Android 15</td><td>43,581,623</td><td>61.76%</td><td>-12.33pp</td></tr>
+            <tr><td>API 36</td><td>Android 16</td><td>52,563,708</td><td>33.77%</td><td>-27.99pp</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════ TOP DEVICES ═══ -->
+  <section id="devices" class="section">
+    <div class="section-header">
+      <div class="section-icon icon-gold">📱</div>
+      <div class="section-header-text">
+        <h2>Top Devices by Install Base</h2>
+        <p>The 30 highest-volume individual device models, each representing ≥ 0.63% of the total install base.</p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:24px">
+      <h3>Top 15 Devices by Session Volume</h3>
+      <div class="chart-wrap-lg"><canvas id="topDevicesChart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h3>Top 30 Device Catalog</h3>
+      <div class="table-scroll">
+        <table>
+          <thead><tr>
+            <th>#</th><th>Brand</th><th>Model</th><th>Tier</th><th>SoC</th>
+            <th>RAM</th><th>Max HW Res.</th><th>API</th><th>Volume</th><th>Share</th>
+          </tr></thead>
+          <tbody id="topDevicesBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════ CODEC ECOSYSTEM ═══ -->
+  <section id="codec-names" class="section">
+    <div class="section-header">
+      <div class="section-icon icon-teal">🔧</div>
+      <div class="section-header-text">
+        <h2>Codec Implementation Ecosystem</h2>
+        <p>Deep-dive into individual decoder implementations — both hardware and software — across the device catalog.</p>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:24px">
+      <div class="card">
+        <h3>Vendor HW Codec Implementation Share</h3>
+        <div class="chart-wrap"><canvas id="codecVendorChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Implementation Architecture</h3>
+        <p>The codec stack is split across three implementation layers:</p>
+        <div style="display:flex;flex-direction:column;gap:16px;margin-top:12px">
+          <div style="background:var(--surface-alt);border:1px solid var(--border);border-radius:8px;padding:16px">
+            <div style="color:var(--accent-teal);font-weight:700;margin-bottom:6px">Google AOSP SW (Universal)</div>
+            <p style="font-size:.82rem;margin-bottom:4px">OMX.google.* and c2.android.* decoders — present on 100% of devices. SW-only but guaranteed.</p>
+            <code style="font-size:.72rem;color:var(--muted)">OMX.google.h264.decoder · c2.android.av1.decoder</code>
+          </div>
+          <div style="background:var(--surface-alt);border:1px solid var(--border);border-radius:8px;padding:16px">
+            <div style="color:var(--accent-blue);font-weight:700;margin-bottom:6px">MediaTek HW (69% of devices)</div>
+            <p style="font-size:.82rem;margin-bottom:4px">OMX.MTK.* and c2.mtk.* — hardware-accelerated on Dimensity/Helio SoCs. Dominant in mid-range.</p>
+            <code style="font-size:.72rem;color:var(--muted)">c2.mtk.avc.decoder · c2.mtk.hevc.decoder · c2.mtk.av1.decoder</code>
+          </div>
+          <div style="background:var(--surface-alt);border:1px solid var(--border);border-radius:8px;padding:16px">
+            <div style="color:var(--accent-gold);font-weight:700;margin-bottom:6px">Qualcomm HW (18% of devices)</div>
+            <p style="font-size:.82rem;margin-bottom:4px">OMX.qcom.* and c2.qti.* — hardware-accelerated on Snapdragon. Dominant in premium segment.</p>
+            <code style="font-size:.72rem;color:var(--muted)">c2.qti.avc.decoder · c2.qti.hevc.decoder · c2.qti.av1.decoder</code>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top codec names table -->
+    <div class="card">
+      <h3>Top 25 Decoder Implementations by Device Presence</h3>
+      <div class="table-scroll">
+        <table>
+          <thead><tr>
+            <th>#</th><th>Codec Name</th><th>MIME Type</th><th>Type</th>
+            <th>Linked Devices</th><th>% Presence</th>
+          </tr></thead>
+          <tbody id="codecNamesBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrapper">
+    <p>Android Device Ecosystem Intelligence Report · Generated May 2026 · Data covers ≥ 0.01% device population threshold</p>
+    <p style="margin-top:4px">SoC data sourced from device telemetry · Codec support via MediaCodec API enumeration · Install base = unique session count</p>
+  </div>
+</footer>
+
+<!-- ═══════════════════════════════════════════════ SCRIPTS ═══ -->
+<script>
+/* ──────────────────────────────────────── */
+/*  Shared chart defaults                   */
+/* ──────────────────────────────────────── */
+Chart.defaults.color = '#8b949e';
+Chart.defaults.borderColor = '#30363d';
+Chart.defaults.font.family = "'Segoe UI', system-ui, sans-serif";
+Chart.defaults.font.size = 12;
+
+const COLORS = {
+  blue:   'rgba(88,166,255,',
+  teal:   'rgba(57,211,83,',
+  gold:   'rgba(240,180,41,',
+  pink:   'rgba(247,120,186,',
+  red:    'rgba(255,123,114,',
+  purple: 'rgba(210,168,255,',
+  cyan:   'rgba(100,210,255,',
+};
+const c = (k,a) => COLORS[k]+a+')';
+
+const gridOpts = {
+  color: 'rgba(48,54,61,.7)',
+};
+
+/* ──────────────────────────────────────── */
+/*  1. Tier – Models                        */
+/* ──────────────────────────────────────── */
+new Chart(document.getElementById('tierModelChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['MED (65.9%)', 'HIGH (26.8%)', 'LOW (7.2%)'],
+    datasets: [{
+      data: [1180, 480, 129],
+      backgroundColor: [c('gold',.85), c('teal',.85), c('red',.85)],
+      borderColor: '#161b22', borderWidth: 3,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'bottom' } }
+  }
+});
+
+/* ──────────────────────────────────────── */
+/*  2. Tier – Traffic                       */
+/* ──────────────────────────────────────── */
+new Chart(document.getElementById('tierTrafficChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['MED (82.3%)', 'HIGH (13.3%)', 'LOW (4.4%)'],
+    datasets: [{
+      data: [82.3, 13.3, 4.4],
+      backgroundColor: [c('gold',.85), c('teal',.85), c('red',.85)],
+      borderColor: '#161b22', borderWidth: 3,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'bottom' } }
+  }
+});
+
+/* ──────────────────────────────────────── */
+/*  3. SoC Doughnut                         */
+/* ──────────────────────────────────────── */
+new Chart(document.getElementById('socChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['MediaTek (69.5%)', 'Qualcomm QTI (17.6%)', 'Spreadtrum (3.0%)', 'Samsung LSI (2.0%)', 'Qualcomm legacy (1.1%)', 'Google Tensor (0.02%)'],
+    datasets: [{
+      data: [69.52, 17.63, 3.03, 2.00, 1.08, 0.02],
+      backgroundColor: [c('blue',.85), c('teal',.85), c('gold',.85), c('pink',.85), c('purple',.85), c('red',.85)],
+      borderColor: '#161b22', borderWidth: 3,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'right', labels: { boxWidth: 12 } } }
+  }
+});
+
+/* ──────────────────────────────────────── */
+/*  4. RAM Chart                            */
+/* ──────────────────────────────────────── */
+new Chart(document.getElementById('ramChart'), {
+  type: 'bar',
+  data: {
+    labels: ['< 4 GB', '4 GB', '6 GB', '8 GB', '12 GB', '> 12 GB'],
+    datasets: [{
+      label: '% of Install Base',
+      data: [1.92, 20.91, 33.87, 37.76, 5.15, 0.39],
+      backgroundColor: [
+        c('red',.75), c('gold',.75), c('blue',.75),
+        c('teal',.85), c('purple',.75), c('pink',.75)
+      ],
+      borderRadius: 6, borderSkipped: false,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: gridOpts },
+      y: { grid: gridOpts, ticks: { callback: v => v + '%' } }
+    }
+  }
+});
+
+/* ──────────────────────────────────────── */
+/*  5. Codec bar chart                      */
+/* ──────────────────────────────────────── */
+const codecLabels = ['AVC (H.264)', 'HEVC (H.265)', 'VP9', 'AV1', 'MPEG-4', 'VP8', 'MPEG-2', 'WMV/VC-1'];
+const codecOverall = [100, 100, 100, 97.66, 100, 100, 36.97, 29.34];
+const codecHW      = [100, 100, 97.33, 11.58, 65.48, 38.98, 33.74, 18.71];
+const codecSW      = [99.94, 99.94, 99.94, 97.66, 99.89, 99.94, 3.23, 11.41];
+
+new Chart(document.getElementById('codecBarChart'), {
+  type: 'bar',
+  data: {
+    labels: codecLabels,
+    datasets: [
+      { label: 'Overall Reach (%)', data: codecOverall, backgroundColor: c('purple',.75), borderRadius: 4 },
+      { label: 'HW Decode (%)',     data: codecHW,      backgroundColor: c('teal',.8),   borderRadius: 4 },
+      { label: 'SW Fallback (%)',   data: codecSW,      backgroundColor: c('blue',.65),  borderRadius: 4 },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'top' } },
+    scales: {
+      x: { grid: gridOpts },
+      y: { grid: gridOpts, max: 110, ticks: { callback: v => v + '%' } }
+    }
+  }
+});
+
+/* ──────────────────────────────────────── */
+/*  6. Resolution doughnut                  */
+/* ──────────────────────────────────────── */
+new Chart(document.getElementById('resolutionChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['2K / 1440p (47.0%)', '4K / 2160p (40.7%)', '8K / 4320p (10.7%)', 'FHD / 1080p (1.6%)'],
+    datasets: [{
+      data: [47.0, 40.7, 10.7, 1.6],
+      backgroundColor: [c('blue',.85), c('teal',.85), c('purple',.85), c('gold',.75)],
+      borderColor: '#161b22', borderWidth: 3,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } }
+  }
+});
+
+/* ──────────────────────────────────────── */
+/*  7. FPS doughnut                         */
+/* ──────────────────────────────────────── */
+new Chart(document.getElementById('fpsChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['960+ FPS Ultra Slo-Mo (73.6%)', '120–240 FPS (26.4%)'],
+    datasets: [{
+      data: [73.56, 26.44],
+      backgroundColor: [c('teal',.85), c('blue',.75)],
+      borderColor: '#161b22', borderWidth: 3,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } }
+  }
+});
+
+/* ──────────────────────────────────────── */
+/*  8. API retention line chart             */
+/* ──────────────────────────────────────── */
+new Chart(document.getElementById('apiChart'), {
+  type: 'line',
+  data: {
+    labels: ['API 25\n(7.1)', 'API 27\n(8.1)', 'API 28\n(9)', 'API 29\n(10)', 'API 30\n(11)', 'API 31\n(12)', 'API 33\n(13)', 'API 34\n(14)', 'API 35\n(15)', 'API 36\n(16)'],
+    datasets: [{
+      label: 'Cumulative Traffic Retained (%)',
+      data: [100, 99.95, 99.42, 98.56, 94.20, 89.35, 83.38, 74.09, 61.76, 33.77],
+      borderColor: c('blue',1),
+      backgroundColor: c('blue',.12),
+      fill: true,
+      tension: 0.4,
+      pointBackgroundColor: c('blue',1),
+      pointRadius: 5,
+      pointHoverRadius: 7,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'top' },
+      tooltip: { callbacks: { label: ctx => ctx.raw.toFixed(2) + '%' } }
+    },
+    scales: {
+      x: { grid: gridOpts },
+      y: { grid: gridOpts, min: 0, max: 105, ticks: { callback: v => v + '%' } }
+    }
+  }
+});
+
+/* ──────────────────────────────────────── */
+/*  9. Top 15 Devices chart                 */
+/* ──────────────────────────────────────── */
+const topDevices = [
+  { brand:'vivo',    model:'T2x 5G',              vol:2359577, tier:'MED',  soc:'MT6833',  ram:7636,   api:35, res:'2K' },
+  { brand:'vivo',    model:'Y31 Pro 5G',           vol:2231984, tier:'HIGH', soc:'MT6878',  ram:7504,   api:36, res:'4K' },
+  { brand:'motorola',model:'moto g96 5G',          vol:1990849, tier:'HIGH', soc:'SM7435',  ram:7461,   api:35, res:'4K' },
+  { brand:'OnePlus', model:'Nord N30 5G',          vol:1899600, tier:'MED',  soc:'SM6375',  ram:7385,   api:35, res:'2K' },
+  { brand:'vivo',    model:'Y28s 5G',              vol:1899100, tier:'MED',  soc:'MT6835',  ram:5628,   api:35, res:'2K' },
+  { brand:'vivo',    model:'Y29 5G',               vol:1859100, tier:'MED',  soc:'MT6835',  ram:5660,   api:35, res:'2K' },
+  { brand:'OPPO',    model:'A3 Pro 5G',            vol:1851712, tier:'MED',  soc:'MT6835',  ram:7591,   api:34, res:'2K' },
+  { brand:'OPPO',    model:'K13x 5G',              vol:1835266, tier:'MED',  soc:'MT6835',  ram:3612,   api:36, res:'2K' },
+  { brand:'vivo',    model:'Y29t 5G',              vol:1812501, tier:'MED',  soc:'MT6835',  ram:3633,   api:35, res:'2K' },
+  { brand:'motorola',model:'moto g34 5G',          vol:1631244, tier:'MED',  soc:'SM6375',  ram:7492,   api:35, res:'2K' },
+  { brand:'OPPO',    model:'A3 5G',                vol:1573880, tier:'MED',  soc:'MT6835',  ram:3593,   api:34, res:'2K' },
+  { brand:'Redmi',   model:'Redmi 10A',            vol:1478678, tier:'LOW',  soc:'MT6762G', ram:3790,   api:29, res:'2K' },
+  { brand:'Redmi',   model:'Redmi 13C 5G',         vol:1474072, tier:'MED',  soc:'MT6835',  ram:7605,   api:35, res:'2K' },
+  { brand:'OnePlus', model:'Nord CE 2 Lite 5G',    vol:1452483, tier:'MED',  soc:'SM6375',  ram:5390,   api:34, res:'2K' },
+  { brand:'motorola',model:'moto g85 5G',          vol:1443717, tier:'MED',  soc:'SM6375',  ram:7414,   api:35, res:'2K' },
+];
+
+new Chart(document.getElementById('topDevicesChart'), {
+  type: 'bar',
+  data: {
+    labels: topDevices.map(d => d.brand + ' ' + d.model),
+    datasets: [{
+      label: 'Install Base (sessions)',
+      data: topDevices.map(d => d.vol),
+      backgroundColor: topDevices.map(d =>
+        d.tier === 'HIGH' ? c('teal',.8) : d.tier === 'MED' ? c('blue',.8) : c('red',.75)
+      ),
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: gridOpts, ticks: { callback: v => (v/1e6).toFixed(1)+'M' } },
+      y: { grid: { display: false }, ticks: { font: { size: 11 } } }
+    }
+  }
+});
+
+/* Populate top devices table */
+const tierBadge = t => `<span class="badge badge-${t.toLowerCase()}">${t}</span>`;
+const body = document.getElementById('topDevicesBody');
+const top30 = [
+  ...topDevices,
+  { brand:'realme',  model:'realme 11 5G',     vol:1371229, tier:'MED',  soc:'MT6835',  ram:7619, api:35, res:'4K' },
+  { brand:'samsung', model:'Galaxy A14 5G',     vol:1355113, tier:'LOW',  soc:'s5e8535', ram:3450, api:35, res:'8K' },
+  { brand:'motorola',model:'edge 60 fusion',    vol:1245710, tier:'HIGH', soc:'MT6878',  ram:7416, api:36, res:'4K' },
+  { brand:'realme',  model:'realme 12 5G',      vol:1115337, tier:'MED',  soc:'MT6835',  ram:7636, api:36, res:'2K' },
+  { brand:'vivo',    model:'Y16',               vol:1103870, tier:'MED',  soc:'MT6765',  ram:3808, api:31, res:'4K' },
+  { brand:'samsung', model:'Galaxy F15 5G',     vol:1074750, tier:'MED',  soc:'MT6835',  ram:5586, api:34, res:'2K' },
+  { brand:'samsung', model:'Galaxy A17 5G',     vol:1040031, tier:'MED',  soc:'s5e8535', ram:5452, api:36, res:'8K' },
+  { brand:'vivo',    model:'Y31 5G',            vol:980406,  tier:'MED',  soc:'SM4450',  ram:5513, api:35, res:'2K' },
+  { brand:'OPPO',    model:'A77 5G',            vol:979203,  tier:'MED',  soc:'MT6833',  ram:7631, api:34, res:'2K' },
+  { brand:'vivo',    model:'T3x 5G',            vol:976629,  tier:'MED',  soc:'SM6450',  ram:7462, api:36, res:'4K' },
+  { brand:'Redmi',   model:'Redmi 9',           vol:927295,  tier:'MED',  soc:'MT6765G', ram:3780, api:29, res:'2K' },
+  { brand:'samsung', model:'Galaxy A35 5G',     vol:918389,  tier:'HIGH', soc:'s5e8835', ram:7436, api:36, res:'8K' },
+  { brand:'realme',  model:'realme 12+ 5G',     vol:914426,  tier:'MED',  soc:'MT6877',  ram:7540, api:36, res:'4K' },
+  { brand:'motorola',model:'moto g54 5G',       vol:913658,  tier:'MED',  soc:'MT6855',  ram:7612, api:35, res:'2K' },
+  { brand:'samsung', model:'Galaxy A16 5G',     vol:894479,  tier:'MED',  soc:'MT6835',  ram:5490, api:36, res:'2K' },
+];
+
+top30.forEach((d, i) => {
+  const tr = document.createElement('tr');
+  const ramGB = Math.round(d.ram / 1024);
+  tr.innerHTML = `
+    <td style="color:var(--muted)">${i+1}</td>
+    <td><strong>${d.brand}</strong></td>
+    <td>${d.model}</td>
+    <td>${tierBadge(d.tier)}</td>
+    <td><code style="font-size:.78rem;color:var(--muted)">${d.soc}</code></td>
+    <td>${ramGB} GB</td>
+    <td>${d.res}</td>
+    <td>API ${d.api}</td>
+    <td>${d.vol.toLocaleString()}</td>
+    <td>${((d.vol/211300000)*100).toFixed(2)}%</td>
+  `;
+  body.appendChild(tr);
+});
+
+/* ──────────────────────────────────────── */
+/*  10. Codec Vendor HW share               */
+/* ──────────────────────────────────────── */
+new Chart(document.getElementById('codecVendorChart'), {
+  type: 'bar',
+  data: {
+    labels: ['MediaTek\n(OMX.MTK / c2.mtk)', 'Qualcomm\n(OMX.qcom / c2.qti)', 'Google AOSP\n(c2.android)', 'Samsung Exynos\n(c2.exynos)', 'Spreadtrum\n(c2.unisoc)', 'vivo SW\n(c2.vivo)'],
+    datasets: [{
+      label: 'Device Model Reach',
+      data: [1111, 555, 1798, 33, 71, 120],
+      backgroundColor: [c('blue',.8), c('gold',.8), c('teal',.8), c('pink',.8), c('purple',.8), c('red',.75)],
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false } },
+      y: { grid: gridOpts, title: { display: true, text: 'Device Models Supported' } }
+    }
+  }
+});
+
+/* Codec names table (top 25) */
+const codecNamesData = [
+  { name:'OMX.google.vp9.decoder',      mime:'video/x-vnd.on2.vp9', hw:false, devices:1798, pct:3.163 },
+  { name:'OMX.google.hevc.decoder',     mime:'video/hevc',           hw:false, devices:1798, pct:3.163 },
+  { name:'OMX.google.h264.decoder',     mime:'video/avc',            hw:false, devices:1798, pct:3.163 },
+  { name:'c2.android.hevc.decoder',     mime:'video/hevc',           hw:false, devices:1751, pct:3.080 },
+  { name:'c2.android.avc.decoder',      mime:'video/avc',            hw:false, devices:1751, pct:3.080 },
+  { name:'c2.android.vp9.decoder',      mime:'video/x-vnd.on2.vp9', hw:false, devices:1751, pct:3.080 },
+  { name:'c2.android.av1.decoder',      mime:'video/av01',           hw:false, devices:1749, pct:3.077 },
+  { name:'c2.android.av1-dav1d.decoder',mime:'video/av01',           hw:false, devices:1637, pct:2.880 },
+  { name:'OMX.MTK.VIDEO.DECODER.AVC',   mime:'video/avc',            hw:true,  devices:1111, pct:1.955 },
+  { name:'OMX.MTK.VIDEO.DECODER.HEVC',  mime:'video/hevc',           hw:true,  devices:1109, pct:1.951 },
+  { name:'OMX.MTK.VIDEO.DECODER.VP9',   mime:'video/x-vnd.on2.vp9', hw:true,  devices:1070, pct:1.882 },
+  { name:'c2.mtk.avc.decoder',          mime:'video/avc',            hw:true,  devices:1003, pct:1.765 },
+  { name:'c2.mtk.hevc.decoder',         mime:'video/hevc',           hw:true,  devices:1002, pct:1.763 },
+  { name:'c2.mtk.vp9.decoder',          mime:'video/x-vnd.on2.vp9', hw:true,  devices:974,  pct:1.714 },
+  { name:'c2.mtk.av1.decoder',          mime:'video/av01',           hw:true,  devices:101,  pct:0.178 },
+  { name:'OMX.qcom.video.decoder.avc',  mime:'video/avc',            hw:true,  devices:555,  pct:0.976 },
+  { name:'OMX.qcom.video.decoder.hevc', mime:'video/hevc',           hw:true,  devices:555,  pct:0.976 },
+  { name:'OMX.qcom.video.decoder.vp9',  mime:'video/x-vnd.on2.vp9', hw:true,  devices:552,  pct:0.971 },
+  { name:'c2.qti.avc.decoder',          mime:'video/avc',            hw:true,  devices:401,  pct:0.705 },
+  { name:'c2.qti.hevc.decoder',         mime:'video/hevc',           hw:true,  devices:397,  pct:0.698 },
+  { name:'c2.qti.av1.decoder',          mime:'video/av01',           hw:true,  devices:110,  pct:0.194 },
+  { name:'OMX.MTK.VIDEO.DECODER.MPEG2', mime:'video/mpeg2',          hw:true,  devices:478,  pct:0.841 },
+  { name:'c2.qti.dv.decoder',           mime:'video/dolby-vision',   hw:true,  devices:60,   pct:0.106 },
+  { name:'c2.android.apv.decoder',      mime:'video/apv',            hw:false, devices:569,  pct:1.001 },
+  { name:'c2.unisoc.avc.decoder',       mime:'video/avc',            hw:true,  devices:71,   pct:0.125 },
+];
+
+const cnBody = document.getElementById('codecNamesBody');
+codecNamesData.forEach((c, i) => {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td style="color:var(--muted)">${i+1}</td>
+    <td><code style="font-size:.75rem">${c.name}</code></td>
+    <td><code style="font-size:.72rem;color:var(--muted)">${c.mime}</code></td>
+    <td>${c.hw ? '<span class="badge badge-hw">HW</span>' : '<span class="badge badge-sw">SW</span>'}</td>
+    <td>${c.devices.toLocaleString()}</td>
+    <td>
+      <div class="pbar-wrap">
+        <div class="pbar"><div class="pbar-fill" style="width:${(c.pct/3.163*100).toFixed(1)}%;background:${c.hw ? 'var(--accent-teal)' : 'var(--accent-blue)'}"></div></div>
+        <strong style="font-size:.78rem">${c.pct.toFixed(3)}%</strong>
+      </div>
+    </td>
+  `;
+  cnBody.appendChild(tr);
+});
+</script>
+
+</body>
+</html>
