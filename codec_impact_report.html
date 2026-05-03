@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Codec Introduction Impact Report — Device-Level Analysis</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0c0e17;
+      --surface: #131623;
+      --surface2: #1c2035;
+      --surface3: #222640;
+      --border: #2a2f4a;
+      --accent:  #7c6dfa;
+      --accent2: #00c9a3;
+      --accent3: #ff6060;
+      --accent4: #ffc947;
+      --accent5: #40c9c4;
+      --accent6: #e879f9;
+      --text: #dde3f0;
+      --text-muted: #7880a0;
+      --green: #22c55e;
+      --yellow: #eab308;
+      --red: #ef4444;
+      --blue: #60a5fa;
+      --orange: #fb923c;
+    }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.65; }
+    .page { max-width: 1300px; margin: 0 auto; padding: 2rem 1.5rem 5rem; }
+
+    /* HERO */
+    .hero {
+      background: linear-gradient(145deg, #131623 0%, #0e1229 60%, #131623 100%);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 2.75rem 2.5rem 2.5rem;
+      margin-bottom: 2.5rem;
+      position: relative; overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute; inset: 0;
+      background:
+        radial-gradient(ellipse at 15% 60%, rgba(124,109,250,.13) 0%, transparent 55%),
+        radial-gradient(ellipse at 85% 20%, rgba(0,201,163,.09) 0%, transparent 50%),
+        radial-gradient(ellipse at 55% 85%, rgba(255,96,96,.07) 0%, transparent 40%);
+      pointer-events: none;
+    }
+    .hero-label { display:inline-block; background:rgba(124,109,250,.15); border:1px solid rgba(124,109,250,.3); color:#b5aeff; font-size:.72rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; padding:.25rem .75rem; border-radius:20px; margin-bottom:1rem; }
+    .hero h1 { font-size: clamp(1.7rem,3.5vw,2.7rem); font-weight:800; line-height:1.2; margin-bottom:.7rem; }
+    .hero h1 span { color: var(--accent2); }
+    .hero .subtitle { color: var(--text-muted); font-size:1rem; max-width:750px; }
+    .hero-stats { display:flex; gap:2rem; margin-top:1.5rem; flex-wrap:wrap; }
+    .stat { display:flex; flex-direction:column; }
+    .stat .val { font-size:1.5rem; font-weight:800; color:var(--accent4); }
+    .stat .lbl { font-size:.72rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:.06em; }
+
+    /* NAV */
+    .toc { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:1.5rem 2rem; margin-bottom:2.5rem; }
+    .toc h2 { font-size:.8rem; text-transform:uppercase; letter-spacing:.1em; color:var(--text-muted); margin-bottom:1rem; }
+    .toc-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:.4rem; }
+    .toc-item { display:flex; align-items:center; gap:.6rem; padding:.45rem .75rem; border-radius:8px; text-decoration:none; color:var(--text); font-size:.875rem; transition:background .15s; }
+    .toc-item:hover { background:var(--surface2); }
+    .toc-num { background:var(--accent); color:#fff; width:22px; height:22px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:.65rem; font-weight:800; flex-shrink:0; }
+
+    /* SECTIONS */
+    .section { margin-bottom:3rem; scroll-margin-top:1.5rem; }
+    .sh { display:flex; align-items:center; gap:.9rem; margin-bottom:1.5rem; padding-bottom:1rem; border-bottom:1px solid var(--border); }
+    .sh-num { background:var(--accent); color:#fff; width:38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:.95rem; flex-shrink:0; }
+    .sh h2 { font-size:1.35rem; font-weight:700; }
+    .sh p { font-size:.82rem; color:var(--text-muted); margin-top:.2rem; }
+
+    /* CARDS */
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:1rem; margin-bottom:1.5rem; }
+    .grid-3 { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:1rem; margin-bottom:1.5rem; }
+    .card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:1.15rem 1.4rem; }
+    .card.hi { border-left:3px solid var(--accent); }
+    .card.hi2 { border-left:3px solid var(--accent2); }
+    .card.hi3 { border-left:3px solid var(--accent3); }
+    .card.hi4 { border-left:3px solid var(--accent4); }
+    .card.hi5 { border-left:3px solid var(--accent5); }
+    .card.hi6 { border-left:3px solid var(--accent6); }
+    .card h3 { font-size:.78rem; text-transform:uppercase; letter-spacing:.07em; color:var(--text-muted); margin-bottom:.4rem; }
+    .card .big { font-size:1.9rem; font-weight:800; line-height:1; }
+    .card .sub { font-size:.8rem; color:var(--text-muted); margin-top:.25rem; }
+
+    /* TABLES */
+    .tw { overflow-x:auto; margin-bottom:1.5rem; }
+    table { width:100%; border-collapse:collapse; font-size:.86rem; }
+    thead th { background:var(--surface2); color:var(--text-muted); text-transform:uppercase; letter-spacing:.06em; font-size:.73rem; padding:.65rem 1rem; text-align:left; white-space:nowrap; }
+    tbody tr { border-bottom:1px solid var(--border); }
+    tbody tr:last-child { border-bottom:none; }
+    tbody td { padding:.6rem 1rem; vertical-align:middle; }
+    tbody tr:hover td { background:rgba(255,255,255,.02); }
+
+    /* BARS */
+    .bw { display:flex; align-items:center; gap:.5rem; }
+    .bb { flex:1; background:var(--surface2); border-radius:4px; height:8px; overflow:hidden; min-width:60px; }
+    .bf { height:100%; border-radius:4px; }
+    .bl { font-size:.78rem; color:var(--text-muted); min-width:44px; text-align:right; white-space:nowrap; }
+
+    /* BADGES */
+    .badge { display:inline-block; padding:.18rem .55rem; border-radius:20px; font-size:.7rem; font-weight:600; }
+    .badge.g  { background:rgba(34,197,94,.14);  color:#4ade80; }
+    .badge.y  { background:rgba(234,179,8,.14);  color:#facc15; }
+    .badge.r  { background:rgba(239,68,68,.14);  color:#f87171; }
+    .badge.b  { background:rgba(96,165,250,.14); color:#93c5fd; }
+    .badge.p  { background:rgba(124,109,250,.14);color:#a5a0ff; }
+    .badge.t  { background:rgba(0,201,163,.14);  color:#2dd4bf; }
+    .badge.o  { background:rgba(251,146,60,.14); color:#fdba74; }
+
+    /* INSIGHT BOXES */
+    .ins { background:var(--surface); border:1px solid var(--border); border-left:4px solid; border-radius:0 10px 10px 0; padding:.9rem 1.2rem; margin-bottom:1rem; font-size:.88rem; }
+    .ins.inf  { border-left-color:var(--blue); }
+    .ins.ok   { border-left-color:var(--green); }
+    .ins.warn { border-left-color:var(--yellow); }
+    .ins.err  { border-left-color:var(--red); }
+    .ins.idea { border-left-color:var(--accent6); }
+    .ins strong { display:block; font-size:.88rem; margin-bottom:.25rem; }
+
+    /* 2-col */
+    .two { display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; margin-bottom:1.5rem; }
+    @media(max-width:680px){ .two { grid-template-columns:1fr; } }
+
+    /* SCENARIO BOX */
+    .scenario {
+      background: linear-gradient(135deg, var(--surface) 0%, var(--surface2) 100%);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem 1.75rem;
+      margin-bottom: 1.5rem;
+    }
+    .scenario-head { display:flex; align-items:center; gap:.75rem; margin-bottom:1rem; }
+    .scenario-icon { width:40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:1.1rem; flex-shrink:0; }
+    .scenario-head h3 { font-size:1.05rem; font-weight:700; }
+    .scenario-head p { font-size:.8rem; color:var(--text-muted); }
+    .metric-row { display:flex; flex-wrap:wrap; gap:1rem; margin-bottom:1rem; }
+    .metric { background:var(--surface3); border-radius:8px; padding:.65rem 1rem; flex:1; min-width:130px; }
+    .metric .mv { font-size:1.4rem; font-weight:800; line-height:1; }
+    .metric .ml { font-size:.72rem; color:var(--text-muted); margin-top:.2rem; }
+
+    /* RISK MATRIX */
+    .risk-row { display:flex; align-items:center; gap:1rem; padding:.55rem 0; border-bottom:1px solid var(--border); font-size:.86rem; }
+    .risk-row:last-child { border-bottom:none; }
+    .risk-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+
+    /* highlight */
+    .hl-green { color:var(--green); font-weight:700; }
+    .hl-yellow { color:var(--yellow); font-weight:700; }
+    .hl-red { color:var(--red); font-weight:700; }
+    .hl-accent { color:var(--accent); font-weight:700; }
+    .hl-accent2 { color:var(--accent2); font-weight:700; }
+    .muted { color:var(--text-muted); }
+
+    ul.b { padding-left:1.2rem; }
+    ul.b li { margin-bottom:.3rem; font-size:.88rem; }
+    .divider { border:none; border-top:1px solid var(--border); margin:2.5rem 0; }
+    .chip { display:inline-block; background:var(--surface2); border:1px solid var(--border); border-radius:5px; padding:.1rem .45rem; font-size:.73rem; margin:.1rem; }
+    [id] { scroll-margin-top:1.5rem; }
+    footer { text-align:center; color:var(--text-muted); font-size:.78rem; padding-top:1.5rem; border-top:1px solid var(--border); }
+    code { background:var(--surface2); border:1px solid var(--border); border-radius:4px; padding:.1rem .35rem; font-size:.8rem; font-family:'Courier New',monospace; color:var(--accent4); }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-label">Video Platform · Codec Engineering · Impact Analysis</div>
+    <h1>Codec Introduction <span>Impact Report</span></h1>
+    <p class="subtitle">Device-level analysis of what happens when you introduce, switch, or retire a codec — 
+    covering reach, decode path (HW vs SW), memory stress, stability risk, brand sensitivity, 
+    and operational gaps you may have missed.</p>
+    <div class="hero-stats">
+      <div class="stat"><span class="val">211.5M</span><span class="lbl">Install Base Devices</span></div>
+      <div class="stat"><span class="val">18,610</span><span class="lbl">Device Models</span></div>
+      <div class="stat"><span class="val">6</span><span class="lbl">Codec Scenarios</span></div>
+      <div class="stat"><span class="val">51.0%</span><span class="lbl">AV1-capable but RAM-stressed</span></div>
+      <div class="stat"><span class="val">69.5%</span><span class="lbl">Mediatek-dominant SOC share</span></div>
+    </div>
+  </div>
+
+  <!-- TOC -->
+  <div class="toc">
+    <h2>Contents</h2>
+    <div class="toc-grid">
+      <a class="toc-item" href="#fleet"><div class="toc-num">0</div>Fleet Snapshot (devices.csv)</a>
+      <a class="toc-item" href="#matrix"><div class="toc-num">1</div>Codec Reach Matrix</a>
+      <a class="toc-item" href="#hevc"><div class="toc-num">2</div>Scenario: H.264 → H.265/HEVC</a>
+      <a class="toc-item" href="#vp9"><div class="toc-num">3</div>Scenario: Introducing VP9</a>
+      <a class="toc-item" href="#av1"><div class="toc-num">4</div>Scenario: Introducing AV1</a>
+      <a class="toc-item" href="#apv"><div class="toc-num">5</div>Scenario: Introducing APV</a>
+      <a class="toc-item" href="#dv"><div class="toc-num">6</div>Scenario: Dolby Vision</a>
+      <a class="toc-item" href="#stability"><div class="toc-num">7</div>Stability &amp; ANR Correlation</a>
+      <a class="toc-item" href="#risk"><div class="toc-num">8</div>Risk Devices &amp; Silent Degradation</a>
+      <a class="toc-item" href="#brand"><div class="toc-num">9</div>Brand-Level Sensitivity</a>
+      <a class="toc-item" href="#missing"><div class="toc-num">10</div>What You May Have Missed</a>
+      <a class="toc-item" href="#decision"><div class="toc-num">11</div>Decision Framework</a>
+    </div>
+  </div>
+
+  <!-- ═══════════════ 0 · FLEET SNAPSHOT ═══════════════ -->
+  <div class="section" id="fleet">
+    <div class="sh">
+      <div class="sh-num">0</div>
+      <div><h2>Fleet Snapshot — devices.csv</h2><p>What the actual install base looks like before any codec decision</p></div>
+    </div>
+
+    <div class="grid">
+      <div class="card hi"><h3>Total Install Base</h3><div class="big hl-accent">211.5M</div><div class="sub">Across 18,610 unique device models</div></div>
+      <div class="card hi2"><h3>Mediatek SOC Share</h3><div class="big hl-accent2">51.1%</div><div class="sub">108M devices — MTK codec path dominates</div></div>
+      <div class="card hi4"><h3>Qualcomm/QTI Share</h3><div class="big hl-accent4">36.3%</div><div class="sub">76.7M devices — second largest codec path</div></div>
+      <div class="card hi3"><h3>Devices &lt; 4 GB RAM</h3><div class="big hl-red">54.1%</div><div class="sub">114M — majority has constrained memory</div></div>
+      <div class="card hi5"><h3>ARM64 Devices</h3><div class="big hl-accent2">94.7%</div><div class="sub">200M devices with 64-bit codec support</div></div>
+      <div class="card hi"><h3>FHD (1080p+) Screens</h3><div class="big hl-accent">63.8%</div><div class="sub">134.9M devices — quality threshold audience</div></div>
+    </div>
+
+    <div class="two">
+      <div>
+        <h3 style="margin-bottom:.75rem;font-size:.95rem">SOC Vendor Distribution</h3>
+        <div class="tw">
+          <table>
+            <thead><tr><th>Vendor</th><th>Install Base</th><th>Share</th><th>Primary Codec Path</th><th>Wtd ANR</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Mediatek</strong></td><td>108.1M</td><td><div class="bw"><div class="bb"><div class="bf" style="width:100%;background:#7c6dfa"></div></div><span class="bl hl-accent">51.1%</span></div></td><td>OMX.MTK.* / c2.mtk.*</td><td class="hl-yellow">0.230%</td></tr>
+              <tr><td><strong>Qualcomm/QTI</strong></td><td>76.7M</td><td><div class="bw"><div class="bb"><div class="bf" style="width:71%;background:#00c9a3"></div></div><span class="bl hl-accent2">36.3%</span></div></td><td>OMX.qcom.* / c2.qti.*</td><td class="hl-green">0.119%</td></tr>
+              <tr><td><strong>Samsung/Exynos</strong></td><td>14.8M</td><td><div class="bw"><div class="bb"><div class="bf" style="width:14%;background:#ffc947"></div></div><span class="bl">7.0%</span></div></td><td>c2.exynos.* / OMX.Exynos.*</td><td class="hl-green">0.035%</td></tr>
+              <tr><td><strong>Spreadtrum</strong></td><td>10.8M</td><td><div class="bw"><div class="bb"><div class="bf" style="width:10%;background:#ff6060"></div></div><span class="bl">5.1%</span></div></td><td>c2.unisoc.*</td><td class="hl-red">0.454%</td></tr>
+              <tr><td><strong>Google Tensor</strong></td><td>0.86M</td><td><div class="bw"><div class="bb"><div class="bf" style="width:0.8%;background:#40c9c4"></div></div><span class="bl">0.4%</span></div></td><td>c2.google.* / c2.android.*</td><td class="hl-green">~0.05%</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <h3 style="margin-bottom:.75rem;font-size:.95rem">Max API Level Distribution</h3>
+        <div class="tw">
+          <table>
+            <thead><tr><th>Max API</th><th>Android</th><th>Share</th><th>Install Base</th></tr></thead>
+            <tbody>
+              <tr><td>API 36</td><td>16</td><td><div class="bw"><div class="bb"><div class="bf" style="width:100%;background:#7c6dfa"></div></div><span class="bl">37.8%</span></div></td><td>79.9M</td></tr>
+              <tr><td>API 35</td><td>15</td><td><div class="bw"><div class="bb"><div class="bf" style="width:52%;background:#7c6dfa"></div></div><span class="bl">19.6%</span></div></td><td>41.5M</td></tr>
+              <tr><td>API 33</td><td>13</td><td><div class="bw"><div class="bb"><div class="bf" style="width:31%;background:#00c9a3"></div></div><span class="bl">11.6%</span></div></td><td>24.6M</td></tr>
+              <tr><td>API 30</td><td>11</td><td><div class="bw"><div class="bb"><div class="bf" style="width:23%;background:#ffc947"></div></div><span class="bl">8.8%</span></div></td><td>18.7M</td></tr>
+              <tr><td>API 34</td><td>14</td><td><div class="bw"><div class="bb"><div class="bf" style="width:22%;background:#00c9a3"></div></div><span class="bl">8.4%</span></div></td><td>17.7M</td></tr>
+              <tr><td>API 31</td><td>12</td><td><div class="bw"><div class="bb"><div class="bf" style="width:21%;background:#ffc947"></div></div><span class="bl">7.9%</span></div></td><td>16.8M</td></tr>
+              <tr><td>≤ API 29</td><td>≤10</td><td><div class="bw"><div class="bb"><div class="bf" style="width:11%;background:#ff6060"></div></div><span class="bl">4.5%</span></div></td><td>9.5M</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="ins inf">
+      <strong>Key fleet insight before any codec decision</strong>
+      The fleet is <strong>bifurcated</strong>: a modern tier (API 35–36, 6–8 GB RAM, arm64, MTK MT6835/MT6878)
+      at the top, and a sizable legacy tail (API 29–31, &lt;3 GB RAM, armeabi-v7a, MT6762/MT6765) at the bottom.
+      Any codec introduction must be evaluated separately for each tier.
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- ═══════════════ 1 · CODEC REACH MATRIX ═══════════════ -->
+  <div class="section" id="matrix">
+    <div class="sh">
+      <div class="sh-num">1</div>
+      <div><h2>Codec Reach Matrix — Real Devices</h2><p>How far each codec actually reaches, computed from the 18,610 device models</p></div>
+    </div>
+
+    <div class="tw">
+      <table>
+        <thead>
+          <tr>
+            <th>Codec</th>
+            <th>Overall Reach</th>
+            <th>HW Decode Reach</th>
+            <th>SW-only Decode</th>
+            <th>Excluded Devices</th>
+            <th>Min API Needed</th>
+            <th>RAM Risk</th>
+            <th>Verdict</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>H.264 (AVC)</strong> <span class="chip">Baseline</span></td>
+            <td><div class="bw"><div class="bb"><div class="bf" style="width:100%;background:#22c55e"></div></div><span class="bl hl-green">100%</span></div></td>
+            <td>100%</td>
+            <td class="muted">—</td>
+            <td class="hl-green">0</td>
+            <td>API 21</td>
+            <td class="badge g">None</td>
+            <td><span class="badge g">Universal</span></td>
+          </tr>
+          <tr>
+            <td><strong>H.265 (HEVC)</strong></td>
+            <td><div class="bw"><div class="bb"><div class="bf" style="width:100%;background:#22c55e"></div></div><span class="bl hl-green">100%</span></div></td>
+            <td>~100%</td>
+            <td class="muted">—</td>
+            <td class="hl-green">0</td>
+            <td>API 21</td>
+            <td class="badge g">None</td>
+            <td><span class="badge g">Universal</span></td>
+          </tr>
+          <tr>
+            <td><strong>VP9</strong></td>
+            <td><div class="bw"><div class="bb"><div class="bf" style="width:100%;background:#22c55e"></div></div><span class="bl hl-green">100%</span></div></td>
+            <td><span class="hl-yellow">92.1%</span> arm64+API29</td>
+            <td>7.9% (legacy)</td>
+            <td class="hl-green">0</td>
+            <td>Any (SW)</td>
+            <td class="badge y">Low</td>
+            <td><span class="badge g">Universal SW</span></td>
+          </tr>
+          <tr style="background:rgba(124,109,250,.04)">
+            <td><strong>AV1</strong> <span class="chip">Emerging</span></td>
+            <td><div class="bw"><div class="bb"><div class="bf" style="width:96.9%;background:#7c6dfa"></div></div><span class="bl hl-accent">96.9%</span></div></td>
+            <td><span class="hl-yellow">20.4%</span></td>
+            <td>76.5% (SW)</td>
+            <td class="hl-yellow">6.6M (3.1%)</td>
+            <td>API 29</td>
+            <td><span class="badge r">HIGH — 51% fleet <4GB</span></td>
+            <td><span class="badge y">Conditional</span></td>
+          </tr>
+          <tr>
+            <td><strong>APV</strong> <span class="chip">New</span></td>
+            <td><div class="bw"><div class="bb"><div class="bf" style="width:77.4%;background:#ffc947"></div></div><span class="bl hl-yellow">77.4%</span></div></td>
+            <td><span class="hl-red">1.2%</span></td>
+            <td>76.2% (SW)</td>
+            <td class="hl-red">47.8M (22.6%)</td>
+            <td>API 33</td>
+            <td class="badge r">High</td>
+            <td><span class="badge r">Niche / Emerging</span></td>
+          </tr>
+          <tr>
+            <td><strong>Dolby Vision</strong></td>
+            <td><div class="bw"><div class="bb"><div class="bf" style="width:6.9%;background:#ff6060"></div></div><span class="bl hl-red">6.9%</span></div></td>
+            <td><span class="hl-red">6.9%</span> (HW-only)</td>
+            <td class="hl-red">No SW fallback</td>
+            <td class="hl-red">197M (93.1%)</td>
+            <td>API 29+</td>
+            <td class="badge g">N/A (HW gate)</td>
+            <td><span class="badge r">Premium Only</span></td>
+          </tr>
+          <tr>
+            <td><strong>MPEG-2</strong></td>
+            <td><div class="bw"><div class="bb"><div class="bf" style="width:29.4%;background:#ff6060"></div></div><span class="bl hl-red">29.4%</span></div></td>
+            <td>29.4%</td>
+            <td class="muted">—</td>
+            <td class="hl-red">149M (70.6%)</td>
+            <td>API 21</td>
+            <td class="badge g">None</td>
+            <td><span class="badge r">Legacy/Niche</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ins warn">
+      <strong>The AV1 RAM trap</strong>
+      AV1 shows 96.9% overall reach — but <strong>51% of those capable devices have &lt;4 GB RAM</strong>.
+      SW AV1 decode is CPU-intensive (libgav1 / c2.android.av1 uses 2–4 CPU cores).
+      On budget MTK/Spreadtrum devices this creates thermal throttling, battery drain, and frame-drop
+      — silent degradation that won't show up in codec availability checks.
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- ═══════════════ 2 · HEVC ═══════════════ -->
+  <div class="section" id="hevc">
+    <div class="sh">
+      <div class="sh-num" style="background:var(--accent2)">2</div>
+      <div><h2>Scenario: H.264 → H.265 / HEVC as Primary Codec</h2><p>The safest and highest-impact codec migration</p></div>
+    </div>
+
+    <div class="scenario">
+      <div class="scenario-head">
+        <div class="scenario-icon" style="background:rgba(0,201,163,.15)">🎬</div>
+        <div><h3>H.264 to HEVC Migration</h3><p>Zero-exclusion upgrade with major efficiency gains</p></div>
+      </div>
+      <div class="metric-row">
+        <div class="metric"><div class="mv hl-green">100%</div><div class="ml">Fleet reach (same as H.264)</div></div>
+        <div class="metric"><div class="mv hl-green">~100%</div><div class="ml">HW decode (all modern SOCs)</div></div>
+        <div class="metric"><div class="mv hl-accent2">40–50%</div><div class="ml">Bandwidth saving per stream</div></div>
+        <div class="metric"><div class="mv hl-green">0</div><div class="ml">Devices excluded</div></div>
+        <div class="metric"><div class="mv hl-green">API 21</div><div class="ml">Min API required</div></div>
+        <div class="metric"><div class="mv hl-yellow">Encode cost</div><div class="ml">Server-side 2–5× more CPU vs H.264</div></div>
+      </div>
+
+      <div class="tw">
+        <table>
+          <thead><tr><th>Dimension</th><th>H.264 Status</th><th>HEVC Status</th><th>Impact</th></tr></thead>
+          <tbody>
+            <tr><td>Reach</td><td class="hl-green">100%</td><td class="hl-green">100%</td><td><span class="badge g">No change</span></td></tr>
+            <tr><td>HW Decode</td><td class="hl-green">100%</td><td class="hl-green">~100%</td><td><span class="badge g">No change</span></td></tr>
+            <tr><td>Bandwidth</td><td class="muted">Baseline</td><td class="hl-green">−40–50%</td><td><span class="badge g">Major saving</span></td></tr>
+            <tr><td>Battery (device)</td><td class="muted">Baseline</td><td class="hl-green">Same or −5–10%</td><td><span class="badge g">Slight improvement</span></td></tr>
+            <tr><td>Server encode CPU</td><td class="muted">Baseline (1×)</td><td class="hl-yellow">2–5× higher</td><td><span class="badge y">Infra cost increase</span></td></tr>
+            <tr><td>FHD+ quality gain</td><td class="muted">Baseline</td><td class="hl-accent2">Visible at same bitrate</td><td><span class="badge g">Quality uplift</span></td></tr>
+            <tr><td>Legacy (ARM32/API≤20)</td><td class="hl-green">Works</td><td class="hl-yellow">Needs SW fallback</td><td><span class="badge b">&lt;1% affected</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="ins ok">
+        <strong>Recommendation</strong>
+        HEVC should be the default primary codec for all new content pipelines. It is the
+        highest goodness codec migration available — zero device exclusion, major bandwidth savings
+        benefiting all 211.5M devices, and no runtime memory risk. The only cost is server-side
+        transcoding capacity.
+      </div>
+    </div>
+
+    <div class="ins inf">
+      <strong>FHD+ quality argument</strong>
+      63.8% of this fleet (134.9M devices) has FHD+ screens. These users will notice the
+      visual quality difference at a given bitrate. HEVC at 4 Mbps looks equivalent to
+      H.264 at 6–8 Mbps — a clear UX win with no extra client cost.
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- ═══════════════ 3 · VP9 ═══════════════ -->
+  <div class="section" id="vp9">
+    <div class="sh">
+      <div class="sh-num" style="background:var(--accent5)">3</div>
+      <div><h2>Scenario: Introducing VP9 as Streaming Codec</h2><p>Open-source alternative with near-universal reach and strong HW support</p></div>
+    </div>
+
+    <div class="scenario">
+      <div class="scenario-head">
+        <div class="scenario-icon" style="background:rgba(64,201,196,.15)">▶</div>
+        <div><h3>VP9 Introduction</h3><p>100% SW reach, 92.1% HW decode — best open-codec baseline</p></div>
+      </div>
+      <div class="metric-row">
+        <div class="metric"><div class="mv hl-green">100%</div><div class="ml">Overall SW reach</div></div>
+        <div class="metric"><div class="mv hl-accent2">92.1%</div><div class="ml">HW decode (arm64 + API 29+)</div></div>
+        <div class="metric"><div class="mv hl-yellow">7.9%</div><div class="ml">SW-only decode (legacy fleet)</div></div>
+        <div class="metric"><div class="mv" style="color:var(--accent4)">49.5%</div><div class="ml">MTK HW path (104.8M)</div></div>
+        <div class="metric"><div class="mv" style="color:var(--accent2)">35.0%</div><div class="ml">QTI HW path (74M)</div></div>
+        <div class="metric"><div class="mv hl-accent2">30–40%</div><div class="ml">Bandwidth saving vs H.264</div></div>
+      </div>
+
+      <div class="tw">
+        <table>
+          <thead><tr><th>Fleet Segment</th><th>Device Count (est.)</th><th>Decode Path</th><th>Experience Risk</th></tr></thead>
+          <tbody>
+            <tr><td>arm64 + API ≥ 29 + MTK</td><td>104.8M (49.5%)</td><td>OMX.MTK.VIDEO.DECODER.VP9 / c2.mtk.vp9</td><td><span class="badge g">Best — HW</span></td></tr>
+            <tr><td>arm64 + API ≥ 29 + QTI</td><td>74.0M (35.0%)</td><td>OMX.qcom.video.decoder.vp9 / c2.qti.vp9</td><td><span class="badge g">Best — HW</span></td></tr>
+            <tr><td>arm64 + API ≥ 29 + Samsung</td><td>~14M (6.6%)</td><td>c2.exynos.vp9 / OMX.Exynos.vp9</td><td><span class="badge g">Good — HW</span></td></tr>
+            <tr><td>ARM32-only / API &lt; 29</td><td>16.8M (7.9%)</td><td>OMX.google.vp9.decoder (SW)</td><td><span class="badge y">SW decode — battery drain</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="ins warn">
+        <strong>VP9 SW decode on legacy fleet (7.9%)</strong>
+        The 16.8M ARM32-only or API &lt;29 devices will fall back to the Google SW decoder.
+        On budget MT6762/MT6765 devices this causes CPU spike and potential frame-drop at 1080p.
+        Limit VP9 to ≤720p 30fps for SW-decode fallback profiles, or detect and serve H.264 to this segment.
+      </div>
+    </div>
+
+    <div class="ins ok">
+      <strong>VP9 is the safest "step up" from H.264 for streaming</strong>
+      92.1% HW decode coverage with 100% SW fallback means no device is hard-excluded.
+      It is better than AV1 for this fleet because the HW decoder penetration is 4.5× higher
+      (92.1% vs 20.4%), and the memory stress profile is much lower.
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- ═══════════════ 4 · AV1 ═══════════════ -->
+  <div class="section" id="av1">
+    <div class="sh">
+      <div class="sh-num" style="background:var(--accent4)">4</div>
+      <div><h2>Scenario: Introducing AV1</h2><p>The most nuanced codec decision — reach looks good, but hidden stress risk is severe</p></div>
+    </div>
+
+    <div class="scenario">
+      <div class="scenario-head">
+        <div class="scenario-icon" style="background:rgba(255,201,71,.15)">⚡</div>
+        <div><h3>AV1 Introduction — The Full Picture</h3><p>96.9% SW reach, but 50.6% of those devices are RAM-stressed</p></div>
+      </div>
+      <div class="metric-row">
+        <div class="metric"><div class="mv hl-accent">96.9%</div><div class="ml">SW reach (API 29+)</div></div>
+        <div class="metric"><div class="mv hl-yellow">20.4%</div><div class="ml">HW decode capable</div></div>
+        <div class="metric"><div class="mv hl-red">50.6%</div><div class="ml">AV1-capable but &lt;4 GB RAM (stress risk)</div></div>
+        <div class="metric"><div class="mv hl-red">6.6M</div><div class="ml">Excluded (API &lt;29, 3.1%)</div></div>
+        <div class="metric"><div class="mv hl-accent2">29.7%</div><div class="ml">Comfortable SW (6 GB+ RAM)</div></div>
+        <div class="metric"><div class="mv hl-yellow">50%</div><div class="ml">Bandwidth saving vs H.264</div></div>
+      </div>
+    </div>
+
+    <h3 style="margin-bottom:.75rem;font-size:1rem">AV1 Decode Quality Tiers — Actual Device Breakdown</h3>
+    <div class="tw">
+      <table>
+        <thead>
+          <tr><th>Tier</th><th>Description</th><th>Devices</th><th>% Fleet</th><th>Decode Experience</th><th>Recommended Max</th></tr>
+        </thead>
+        <tbody>
+          <tr style="background:rgba(0,201,163,.04)">
+            <td><span class="badge t">Tier 1 — HW</span></td>
+            <td>AV1 HW decode SOC<br><span class="muted">MT6878, MT6886, SM7550+, SM8xxx, s5e8835, Tensor</span></td>
+            <td>43.1M</td>
+            <td class="hl-accent2"><strong>20.4%</strong></td>
+            <td>Excellent. Low power, high throughput.</td>
+            <td>4K 60fps</td>
+          </tr>
+          <tr style="background:rgba(124,109,250,.04)">
+            <td><span class="badge p">Tier 2 — SW 6GB+</span></td>
+            <td>SW decode, 6 GB+ RAM, API 29+<br><span class="muted">Mid-range MTK MT6835 6GB, SM6375 etc.</span></td>
+            <td>62.8M</td>
+            <td class="hl-accent"><strong>29.7%</strong></td>
+            <td>Good for 1080p. Warm under sustained load.</td>
+            <td>1080p 30fps</td>
+          </tr>
+          <tr style="background:rgba(255,201,71,.04)">
+            <td><span class="badge y">Tier 3 — SW 4–6GB</span></td>
+            <td>SW decode, 4–6 GB RAM, API 29+</td>
+            <td>34.3M</td>
+            <td class="hl-yellow"><strong>16.2%</strong></td>
+            <td>Acceptable for 720p. Frame-drops at 1080p.</td>
+            <td>720p 30fps</td>
+          </tr>
+          <tr style="background:rgba(255,96,96,.04)">
+            <td><span class="badge r">Tier 4 — SW &lt;4GB</span></td>
+            <td>SW decode, &lt;4 GB RAM, API 29+<br><span class="muted">Redmi 10A (1.85GB), Oppo CPH2239 (1.9GB), vivo Y16</span></td>
+            <td>108.0M</td>
+            <td class="hl-red"><strong>51.0%</strong></td>
+            <td><strong>High risk.</strong> OOM, overheating, sustained ANR. Frame-drop at 480p.</td>
+            <td>Do NOT default AV1</td>
+          </tr>
+          <tr>
+            <td><span class="badge b">Excluded</span></td>
+            <td>API &lt; 29 (no c2.android.av1)</td>
+            <td>6.6M</td>
+            <td class="hl-red"><strong>3.1%</strong></td>
+            <td>Hard excluded. Must serve H.264/HEVC.</td>
+            <td>H.264 fallback required</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="margin-bottom:.75rem;font-size:1rem">AV1 HW Decode SOCs in This Fleet</h3>
+    <div class="tw">
+      <table>
+        <thead><tr><th>SOC</th><th>Install Base</th><th>% Fleet</th><th>Vendor</th><th>AV1 HW Notes</th></tr></thead>
+        <tbody>
+          <tr><td>Mediatek MT6878</td><td>12.5M</td><td>5.9%</td><td><span class="chip">MTK</span></td><td>Dimensity 7300 — c2.mtk.av1.decoder</td></tr>
+          <tr><td>Mediatek MT6877V/TTZA</td><td>3.2M</td><td>1.5%</td><td><span class="chip">MTK</span></td><td>Dimensity 1080 — AV1 HW confirmed</td></tr>
+          <tr><td>QTI SM7550</td><td>3.1M</td><td>1.5%</td><td><span class="chip">QTI</span></td><td>Snapdragon 7s Gen 2 — c2.qti.av1</td></tr>
+          <tr><td>Mediatek MT6886</td><td>2.5M</td><td>1.2%</td><td><span class="chip">MTK</span></td><td>Dimensity 7200 — AV1 HW</td></tr>
+          <tr><td>QTI SM7635</td><td>2.2M</td><td>1.0%</td><td><span class="chip">QTI</span></td><td>Snapdragon 7s Gen 3 — AV1 HW</td></tr>
+          <tr><td>Samsung s5e8835</td><td>2.1M</td><td>1.0%</td><td><span class="chip">Exynos</span></td><td>Galaxy A35/55 — c2.exynos.av1</td></tr>
+          <tr><td>Mediatek MT6855</td><td>1.8M</td><td>0.8%</td><td><span class="chip">MTK</span></td><td>Dimensity 1200</td></tr>
+          <tr><td>Mediatek MT6897</td><td>1.7M</td><td>0.8%</td><td><span class="chip">MTK</span></td><td>Dimensity 9200</td></tr>
+          <tr><td>QTI SM8550 / SM8650</td><td>3.1M</td><td>1.5%</td><td><span class="chip">QTI</span></td><td>Snapdragon 8 Gen 2/3 — Full AV1 HW pipeline</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="two">
+      <div class="ins warn">
+        <strong>Do not default to AV1 universally</strong>
+        51% of the AV1-capable fleet is &lt;4 GB RAM. Forced SW AV1 decode on these devices
+        (Redmi 10A, vivo Y16, Oppo A17 — collectively millions of users) will cause
+        visible degradation and increase the weighted ANR rate for the feature.
+      </div>
+      <div class="ins idea">
+        <strong>Recommended AV1 rollout strategy</strong>
+        <ul class="b">
+          <li>Detect AV1 HW decoder via <code>MediaCodecList</code></li>
+          <li>Tier 1 (HW): serve AV1 up to 4K 60fps</li>
+          <li>Tier 2 (SW 6GB+): serve AV1 up to 1080p 30fps</li>
+          <li>Tier 3 + 4 + Excluded: serve HEVC or H.264</li>
+          <li>Never force AV1 SW on &lt;4 GB RAM devices</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="ins err">
+      <strong>Critical gap: AV1 encode (not just decode)</strong>
+      AV1 HW <em>encoder</em> reach is far lower than HW decoder (~5% of fleet has AV1 HW encoder).
+      Any feature that asks the <em>device</em> to encode AV1 (camera recording, screen capture,
+      live upload) is restricted to flagship devices only. SW AV1 encode is prohibitively slow
+      for real-time use on all but the most powerful devices.
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- ═══════════════ 5 · APV ═══════════════ -->
+  <div class="section" id="apv">
+    <div class="sh">
+      <div class="sh-num" style="background:var(--accent3)">5</div>
+      <div><h2>Scenario: Introducing APV Codec</h2><p>Very new codec — large exclusion tail, negligible HW support in current fleet</p></div>
+    </div>
+
+    <div class="scenario">
+      <div class="scenario-head">
+        <div class="scenario-icon" style="background:rgba(255,96,96,.15)">🔬</div>
+        <div><h3>APV (Advanced Professional Video) Introduction</h3><p>Professional/broadcast codec with minimal device coverage today</p></div>
+      </div>
+      <div class="metric-row">
+        <div class="metric"><div class="mv hl-yellow">77.4%</div><div class="ml">SW reach (API 33+ only)</div></div>
+        <div class="metric"><div class="mv hl-red">1.2%</div><div class="ml">HW decode capable (2.6M devices)</div></div>
+        <div class="metric"><div class="mv hl-red">47.8M</div><div class="ml">Excluded (API &lt;33, 22.6%)</div></div>
+        <div class="metric"><div class="mv hl-red">0%</div><div class="ml">HW encode in fleet</div></div>
+      </div>
+
+      <div class="tw">
+        <table>
+          <thead><tr><th>Segment</th><th>Devices</th><th>APV Status</th><th>Risk</th></tr></thead>
+          <tbody>
+            <tr><td>API 33+ with high-end SOC (QTI SM8650+)</td><td>~2.6M (1.2%)</td><td class="hl-accent2">HW decode via c2.qti.apv</td><td><span class="badge g">Good</span></td></tr>
+            <tr><td>API 33+ with mid-range SOC</td><td>~161M (76.2%)</td><td class="hl-yellow">SW decode via c2.android.apv</td><td><span class="badge y">CPU intensive</span></td></tr>
+            <tr><td>API &lt; 33</td><td>47.8M (22.6%)</td><td class="hl-red">No APV support</td><td><span class="badge r">Hard excluded</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="ins err">
+        <strong>APV is a broadcast/professional codec, not a consumer delivery codec</strong>
+        22.6% of devices (47.8M) are hard-excluded due to API &lt;33 minimum. Of the 77.4% that
+        can SW-decode, most are on budget devices that will struggle with APV's high bitrate
+        profile (APV is designed for lossless/near-lossless professional content, not streaming).
+        Do not use APV for end-user delivery. Use it only for professional ingest pipelines
+        (cloud-to-cloud) where the target device is guaranteed to have HW support.
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- ═══════════════ 6 · DOLBY VISION ═══════════════ -->
+  <div class="section" id="dv">
+    <div class="sh">
+      <div class="sh-num" style="background:var(--accent6)">6</div>
+      <div><h2>Scenario: Dolby Vision HDR</h2><p>Hardware-gated premium feature — no SW fallback exists</p></div>
+    </div>
+
+    <div class="scenario">
+      <div class="scenario-head">
+        <div class="scenario-icon" style="background:rgba(232,121,249,.15)">✨</div>
+        <div><h3>Dolby Vision Introduction</h3><p>6.9% reach — meaningful only as a HIGH-tier premium feature</p></div>
+      </div>
+      <div class="metric-row">
+        <div class="metric"><div class="mv hl-red">6.9%</div><div class="ml">HW reach (14.5M devices)</div></div>
+        <div class="metric"><div class="mv hl-red">93.1%</div><div class="ml">No support (197M devices)</div></div>
+        <div class="metric"><div class="mv hl-red">None</div><div class="ml">SW fallback path</div></div>
+        <div class="metric"><div class="mv" style="color:var(--accent6)">HW-only</div><div class="ml">QTI SM8x + Samsung s5e88xx</div></div>
+      </div>
+    </div>
+
+    <div class="ins warn">
+      <strong>Dolby Vision strategy</strong>
+      Present Dolby Vision as an opt-in premium experience. Detect <code>c2.qti.dv.decoder</code>
+      or <code>c2.dolby.decoder.hevc</code> at runtime and serve DV profile content only when
+      confirmed available. All other devices must receive HDR10 or SDR HEVC fallback.
+      Never make Dolby Vision a required feature path.
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- ═══════════════ 7 · STABILITY ═══════════════ -->
+  <div class="section" id="stability">
+    <div class="sh">
+      <div class="sh-num" style="background:var(--accent3)">7</div>
+      <div><h2>Stability &amp; ANR Correlation by SOC Vendor</h2><p>Which codec paths carry the highest real-world crash and ANR risk</p></div>
+    </div>
+
+    <div class="ins inf">
+      <strong>Why this matters for codec decisions</strong>
+      SOC vendor determines not just the codec name but the full media stack quality.
+      Spreadtrum/Unisoc devices have 3.8× higher weighted ANR than Samsung, and 2× higher
+      than Qualcomm. Features that route through these codec paths must be tested with
+      extra scrutiny.
+    </div>
+
+    <div class="tw">
+      <table>
+        <thead>
+          <tr><th>SOC Vendor</th><th>Install Base</th><th>Wtd Avg ANR Rate</th><th>Wtd Avg Crash Rate</th><th>Codec Risk Profile</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Mediatek</strong></td>
+            <td>108.1M (51.1%)</td>
+            <td><div class="bw"><div class="bb"><div class="bf" style="width:51%;background:#eab308"></div></div><span class="bl hl-yellow">0.230%</span></div></td>
+            <td>0.099%</td>
+            <td><span class="badge y">Moderate — OMX→C2 transition bugs</span></td>
+          </tr>
+          <tr>
+            <td><strong>Qualcomm/QTI</strong></td>
+            <td>76.7M (36.3%)</td>
+            <td><div class="bw"><div class="bb"><div class="bf" style="width:26%;background:#22c55e"></div></div><span class="bl hl-green">0.119%</span></div></td>
+            <td>0.110%</td>
+            <td><span class="badge g">Lower — mature c2.qti stack</span></td>
+          </tr>
+          <tr>
+            <td><strong>Spreadtrum</strong></td>
+            <td>10.8M (5.1%)</td>
+            <td><div class="bw"><div class="bb"><div class="bf" style="width:100%;background:#ef4444"></div></div><span class="bl hl-red">0.454%</span></div></td>
+            <td>0.094%</td>
+            <td><span class="badge r">Highest — c2.unisoc.* less tested</span></td>
+          </tr>
+          <tr>
+            <td><strong>Samsung/Exynos</strong></td>
+            <td>14.8M (7.0%)</td>
+            <td><div class="bw"><div class="bb"><div class="bf" style="width:8%;background:#22c55e"></div></div><span class="bl hl-green">0.035%</span></div></td>
+            <td>0.098%</td>
+            <td><span class="badge g">Lowest — stable Exynos codec stack</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ins warn">
+      <strong>Spreadtrum (5.1% fleet) is the highest-risk codec path</strong>
+      Unisoc T606, T612, SC9863A devices show 0.454% weighted ANR — nearly 4× Samsung.
+      Any new codec path introduced on Spreadtrum (c2.unisoc.av1, c2.unisoc.vp9) must
+      have dedicated regression testing. Realme Note 60, Moto G35 5G, Infinix devices fall here.
+    </div>
+    <div class="ins inf">
+      <strong>MTK OMX → C2 transition risk</strong>
+      MTK devices simultaneously run OMX.MTK.* (older) and c2.mtk.* (newer) codec paths.
+      Features that don't explicitly select a codec path via <code>MediaCodecList</code>
+      may land on either, causing non-deterministic behavior across seemingly identical devices.
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- ═══════════════ 8 · RISK DEVICES ═══════════════ -->
+  <div class="section" id="risk">
+    <div class="sh">
+      <div class="sh-num" style="background:var(--accent3)">8</div>
+      <div><h2>Risk Devices — Silent Degradation Candidates</h2><p>High install-base devices that would silently degrade with AV1 or heavy SW decode</p></div>
+    </div>
+
+    <div class="ins warn">
+      <strong>Silent degradation</strong> happens when a device <em>technically supports</em> a codec
+      (it won't crash on codec-not-found) but performs so poorly that the user experience degrades
+      — stuttering, battery drain, thermal throttling. This is harder to detect than hard exclusion.
+    </div>
+
+    <div class="tw">
+      <table>
+        <thead>
+          <tr><th>Device</th><th>SOC</th><th>Min RAM</th><th>Max API</th><th>Install Base</th><th>AV1 SW Risk</th><th>ANR Rate</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Redmi 10A</td><td>MT6762</td><td>1,853 MB</td><td>30</td><td>1.48M</td><td><span class="badge r">CRITICAL</span></td><td class="hl-red">0.51%</td></tr>
+          <tr><td>Oppo CPH2239</td><td>MT6765</td><td>1,890 MB</td><td>30</td><td>1.36M</td><td><span class="badge r">CRITICAL</span></td><td class="hl-yellow">0.20%</td></tr>
+          <tr><td>vivo Y16</td><td>MT6765</td><td>2,936 MB</td><td>31</td><td>1.10M</td><td><span class="badge r">HIGH</span></td><td class="hl-red">0.68%</td></tr>
+          <tr><td>vivo V2027 (V2027)</td><td>SM4250</td><td>2,834 MB</td><td>31</td><td>0.77M</td><td><span class="badge r">HIGH</span></td><td class="hl-green">0.18%</td></tr>
+          <tr><td>vivo V2101</td><td>SDM439</td><td>2,970 MB</td><td>30</td><td>0.76M</td><td><span class="badge r">HIGH</span></td><td class="hl-red">0.87%</td></tr>
+          <tr><td>realme Note 60</td><td>Spreadtrum T612</td><td>2,889 MB</td><td>35</td><td>0.75M</td><td><span class="badge r">HIGH</span></td><td class="hl-yellow">0.31%</td></tr>
+          <tr><td>Oppo A17</td><td>MT6765</td><td>2,924 MB</td><td>31</td><td>0.74M</td><td><span class="badge r">HIGH</span></td><td class="hl-red">0.79%</td></tr>
+          <tr><td>realme C11 2021</td><td>SC9863A</td><td>1,960 MB</td><td>30</td><td>0.74M</td><td><span class="badge r">CRITICAL</span></td><td class="hl-green">0.15%</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ins err">
+      <strong>These 8 devices alone represent ~7.6M install base</strong> — all would suffer severe
+      AV1 SW decode degradation. They represent a proxy for the ~79 device models (&lt;3 GB RAM, API 29+, no AV1 HW)
+      that will silently fail. None of these will appear in codec availability checks — they all
+      <em>have</em> c2.android.av1 installed.
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- ═══════════════ 9 · BRAND ═══════════════ -->
+  <div class="section" id="brand">
+    <div class="sh">
+      <div class="sh-num" style="background:var(--accent5)">9</div>
+      <div><h2>Brand-Level Codec Sensitivity</h2><p>How each major brand's fleet responds to codec introductions</p></div>
+    </div>
+
+    <div class="tw">
+      <table>
+        <thead>
+          <tr><th>Brand</th><th>Install Base</th><th>Fleet %</th><th>AV1 SW Ready</th><th>AV1 HW Ready</th><th>HEVC 100%?</th><th>Risk Segment</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>vivo</strong></td><td>50.0M</td><td>23.6%</td>
+            <td><div class="bw"><div class="bb"><div class="bf" style="width:96%;background:#7c6dfa"></div></div><span class="bl">96%</span></div></td>
+            <td><div class="bw"><div class="bb"><div class="bf" style="width:24%;background:#ffc947"></div></div><span class="bl hl-yellow">24%</span></div></td>
+            <td class="hl-green">Yes</td>
+            <td>vivo Y16, 2034, V2027 (legacy 29–31, &lt;3GB)</td>
+          </tr>
+          <tr>
+            <td><strong>samsung</strong></td><td>31.6M</td><td>15.0%</td>
+            <td><div class="bw"><div class="bb"><div class="bf" style="width:98%;background:#7c6dfa"></div></div><span class="bl">98%</span></div></td>
+            <td><div class="bw"><div class="bb"><div class="bf" style="width:22%;background:#ffc947"></div></div><span class="bl hl-yellow">22%</span></div></td>
+            <td class="hl-green">Yes</td>
+            <td>Galaxy A13 (Exynos 850, armeabi-only)</td>
+          </tr>
+          <tr>
+            <td><strong>OPPO</strong></td><td>28.9M</td><td>13.7%</td>
+            <td><div class="bw"><div class="bb"><div class="bf" style="width:93%;background:#7c6dfa"></div></div><span class="bl hl-yellow">93%</span></div></td>
+            <td><div class="bw"><div class="bb"><div class="bf" style="width:14%;background:#ff6060"></div></div><span class="bl hl-red">14%</span></div></td>
+            <td class="hl-green">Yes</td>
+            <td>Oppo CPH2239, A17 (API 29–31, &lt;2GB RAM) — large volume</td>
+          </tr>
+          <tr>
+            <td><strong>realme</strong></td><td>26.7M</td><td>12.6%</td>
+            <td><div class="bw"><div class="bb"><div class="bf" style="width:100%;background:#7c6dfa"></div></div><span class="bl hl-green">100%</span></div></td>
+            <td><div class="bw"><div class="bb"><div class="bf" style="width:14%;background:#ffc947"></div></div><span class="bl">14%</span></div></td>
+            <td class="hl-green">Yes</td>
+            <td>realme C11 (SC9863A, 2GB, API 30)</td>
+          </tr>
+          <tr>
+            <td><strong>Redmi</strong></td><td>20.6M</td><td>9.8%</td>
+            <td><div class="bw"><div class="bb"><div class="bf" style="width:100%;background:#7c6dfa"></div></div><span class="bl hl-green">100%</span></div></td>
+            <td><div class="bw"><div class="bb"><div class="bf" style="width:10%;background:#ff6060"></div></div><span class="bl hl-red">10%</span></div></td>
+            <td class="hl-green">Yes</td>
+            <td>Redmi 10A (1.85GB RAM, 0.51% ANR) — highest risk single device</td>
+          </tr>
+          <tr>
+            <td><strong>motorola</strong></td><td>12.3M</td><td>5.8%</td>
+            <td><div class="bw"><div class="bb"><div class="bf" style="width:100%;background:#7c6dfa"></div></div><span class="bl hl-green">100%</span></div></td>
+            <td><div class="bw"><div class="bb"><div class="bf" style="width:30%;background:#ffc947"></div></div><span class="bl hl-yellow">30%</span></div></td>
+            <td class="hl-green">Yes</td>
+            <td>Moto G35 5G (Spreadtrum T760) — unisoc codec path</td>
+          </tr>
+          <tr>
+            <td><strong>OnePlus</strong></td><td>11.5M</td><td>5.4%</td>
+            <td><div class="bw"><div class="bb"><div class="bf" style="width:100%;background:#7c6dfa"></div></div><span class="bl hl-green">100%</span></div></td>
+            <td><div class="bw"><div class="bb"><div class="bf" style="width:31%;background:#00c9a3"></div></div><span class="bl hl-accent2">31%</span></div></td>
+            <td class="hl-green">Yes</td>
+            <td>Best positioned — high API, QTI SOCs, good AV1 HW ratio</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ins ok">
+      <strong>OnePlus and motorola have the cleanest AV1 profiles</strong> (31% and 30% HW respectively,
+      100% SW ready). OPPO carries the highest risk for AV1 introduction — only 14% HW, and a sizable
+      volume of API 29–31 devices with &lt;2 GB RAM in its catalog.
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- ═══════════════ 10 · WHAT YOU MISSED ═══════════════ -->
+  <div class="section" id="missing">
+    <div class="sh">
+      <div class="sh-num" style="background:var(--accent6)">10</div>
+      <div><h2>What You May Have Missed</h2><p>Dimensions not in the original data that are critical for a complete codec impact assessment</p></div>
+    </div>
+
+    <div class="grid-3">
+
+      <div class="card hi6">
+        <h3>A — Encoder vs Decoder Gap</h3>
+        <div class="sub" style="font-size:.88rem; margin-top:.5rem;">
+          All codec data above is decoder reach. <strong>Encoder reach is far smaller.</strong>
+          AV1 HW encoder: ~1–3% of fleet. HEVC HW encoder: ~95%+. VP9 HW encoder: &lt;10%.
+          Any feature that records or transcodes on-device uses the encoder path, not decoder.
+          Track <code>MediaCodecInfo.isEncoder()</code> separately.
+        </div>
+      </div>
+
+      <div class="card hi6">
+        <h3>B — Secure Decode (DRM) Coverage</h3>
+        <div class="sub" style="font-size:.88rem; margin-top:.5rem;">
+          DRM-protected content requires the <code>.secure</code> codec variant.
+          MTK secure decoders (c2.mtk.hevc.decoder.secure, c2.mtk.avc.decoder.secure)
+          exist on most modern MTK devices, but QTI and Unisoc secure paths need explicit
+          validation. A codec may pass non-secure decode tests but fail on premium content.
+        </div>
+      </div>
+
+      <div class="card hi6">
+        <h3>C — Low-Latency Codec Variants</h3>
+        <div class="sub" style="font-size:.88rem; margin-top:.5rem;">
+          Real-time features (live streaming, video calls) need low-latency codec mode.
+          <code>c2.qti.*.low_latency</code> and <code>c2.mtk.*.lowlatency</code> decoders
+          are only present on ~400–66 device models respectively. Features relying on
+          <code>KEY_LATENCY</code> hint must gracefully fall back to standard mode
+          on the other 99%+ of devices.
+        </div>
+      </div>
+
+      <div class="card hi4">
+        <h3>D — 32-bit ARM Exclusion Tail</h3>
+        <div class="sub" style="font-size:.88rem; margin-top:.5rem;">
+          5.3% of devices (11.2M) are ARM32-only (no arm64-v8a). These devices
+          cannot run 64-bit native codec libraries. Features shipping arm64-only
+          native layers (NDK media decoders, JNI codec wrappers) will crash or
+          be missing for this segment. Device profile: Redmi 9 / realme C11 2021 /
+          Spreadtrum SC9863A devices.
+        </div>
+      </div>
+
+      <div class="card hi4">
+        <h3>E — Battery Drain Model</h3>
+        <div class="sub" style="font-size:.88rem; margin-top:.5rem;">
+          SW AV1 decode on a &lt;4 GB device draws 2–3× the power of HW HEVC decode.
+          On a 4000–5000 mAh battery typical of budget devices, this can reduce
+          continuous playback from 8h to &lt;3h. Track "Excessive battery usage"
+          from the devices.csv (all currently 0.00% — but this means it hasn't
+          been measured for codec-intensive scenarios). Add a battery drain
+          A/B test to any AV1 rollout.
+        </div>
+      </div>
+
+      <div class="card hi4">
+        <h3>F — Thumbnail &amp; Seek Performance</h3>
+        <div class="sub" style="font-size:.88rem; margin-top:.5rem;">
+          Codec choice affects not just playback but seek/scrub speed and thumbnail
+          extraction. AV1 keyframe intervals and prediction structures can make
+          seek 5–10× slower than H.264 on SW decoders. This is invisible in
+          codec availability checks but directly impacts UX for video editing features.
+        </div>
+      </div>
+
+      <div class="card hi">
+        <h3>G — OpenGL ES / Vulkan Surface Compatibility</h3>
+        <div class="sub" style="font-size:.88rem; margin-top:.5rem;">
+          HDR codecs (Dolby Vision, HDR10+) require the display pipeline to support
+          HDR rendering. Devices with OpenGL ES 3.2 but older display HALs may
+          decode HDR correctly but tonemap incorrectly. The devices.csv shows
+          all devices reporting OpenGL ES 3.2 — but display HDR support is
+          a separate capability not captured here.
+        </div>
+      </div>
+
+      <div class="card hi">
+        <h3>H — Multi-Instance Codec Limits</h3>
+        <div class="sub" style="font-size:.88rem; margin-top:.5rep;">
+          Budget devices may support a codec but limit concurrent instances
+          (e.g., max 2 simultaneous HEVC decoder instances). Features that open
+          multiple decode pipelines simultaneously (PiP, video feed, background
+          recording) can exhaust this pool and fall back to SW or fail entirely.
+          Not captured in any current dataset.
+        </div>
+      </div>
+
+      <div class="card hi2">
+        <h3>I — Codec Profiles &amp; Levels</h3>
+        <div class="sub" style="font-size:.88rem; margin-top:.5rem;">
+          "Supports HEVC" ≠ "Supports HEVC Main 10 Level 5.1".
+          Budget MTK devices may only support HEVC Main Profile Level 3.1 (1080p 30fps max).
+          AV1 HW decoders may only support Profile 0 (no 10-bit, no 4:4:4 chroma).
+          Profile/level constraints are the most common silent exclusion cause and
+          require per-device capability matrix testing.
+        </div>
+      </div>
+
+    </div>
+
+    <div class="ins idea">
+      <strong>Most impactful missing data to collect</strong>
+      <ul class="b">
+        <li><strong>Encoder capability</strong> — run MediaCodecList for <code>isEncoder()</code> on the fleet; feed into goodness score</li>
+        <li><strong>HEVC/AV1 max profile+level per device</strong> — currently unknown for budget MTK segment</li>
+        <li><strong>Battery drain delta under codec A vs B</strong> — A/B test playback time at 1080p/30fps per codec</li>
+        <li><strong>Codec initialization latency</strong> — time-to-first-frame matters for video thumbnails and seek features</li>
+        <li><strong>HDR display capability</strong> — separate from HDR codec capability; needed for Dolby Vision / HLG rollout</li>
+        <li><strong>Multi-instance limits</strong> — test concurrent open codec instances on top 20 devices</li>
+        <li><strong>Secure decode test coverage</strong> — validate .secure codec variants on Spreadtrum/Unisoc specifically</li>
+      </ul>
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- ═══════════════ 11 · DECISION FRAMEWORK ═══════════════ -->
+  <div class="section" id="decision">
+    <div class="sh">
+      <div class="sh-num" style="background:var(--accent2)">11</div>
+      <div><h2>Codec Introduction Decision Framework</h2><p>Summary table + recommended action per codec</p></div>
+    </div>
+
+    <div class="tw">
+      <table>
+        <thead>
+          <tr>
+            <th>Codec</th>
+            <th>Fleet Reach</th>
+            <th>HW %</th>
+            <th>Excluded Devices</th>
+            <th>RAM Risk</th>
+            <th>Stability Risk</th>
+            <th>Bandwidth Save</th>
+            <th>Recommendation</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="background:rgba(34,197,94,.04)">
+            <td><strong>H.264 → HEVC</strong></td>
+            <td class="hl-green">100%</td>
+            <td class="hl-green">100%</td>
+            <td class="hl-green">0</td>
+            <td><span class="badge g">None</span></td>
+            <td><span class="badge g">Very Low</span></td>
+            <td class="hl-green">40–50%</td>
+            <td><span class="badge g">DO IT NOW</span> — zero risk, max gain</td>
+          </tr>
+          <tr style="background:rgba(0,201,163,.04)">
+            <td><strong>VP9</strong></td>
+            <td class="hl-green">100%</td>
+            <td class="hl-accent2">92.1%</td>
+            <td class="hl-green">0</td>
+            <td><span class="badge y">Low (7.9% SW)</span></td>
+            <td><span class="badge y">Low</span></td>
+            <td class="hl-accent2">30–40%</td>
+            <td><span class="badge g">SHIP</span> — serve H.264 to 32-bit legacy tail</td>
+          </tr>
+          <tr style="background:rgba(255,201,71,.04)">
+            <td><strong>AV1</strong></td>
+            <td class="hl-accent">96.9%</td>
+            <td class="hl-yellow">20.4%</td>
+            <td class="hl-yellow">6.6M</td>
+            <td><span class="badge r">HIGH — 51% SW &lt;4GB</span></td>
+            <td><span class="badge y">Medium</span></td>
+            <td class="hl-green">50%+</td>
+            <td><span class="badge y">TIERED ROLLOUT</span> — HW-only first, RAM-gated SW</td>
+          </tr>
+          <tr style="background:rgba(255,96,96,.04)">
+            <td><strong>APV</strong></td>
+            <td class="hl-yellow">77.4%</td>
+            <td class="hl-red">1.2%</td>
+            <td class="hl-red">47.8M</td>
+            <td><span class="badge r">High</span></td>
+            <td><span class="badge r">High</span></td>
+            <td class="muted">N/A (professional)</td>
+            <td><span class="badge r">INGEST ONLY</span> — not for consumer delivery</td>
+          </tr>
+          <tr style="background:rgba(232,121,249,.04)">
+            <td><strong>Dolby Vision</strong></td>
+            <td class="hl-red">6.9%</td>
+            <td class="hl-red">6.9%</td>
+            <td class="hl-red">197M</td>
+            <td><span class="badge g">N/A</span></td>
+            <td><span class="badge g">Low (small fleet)</span></td>
+            <td class="muted">Quality, not size</td>
+            <td><span class="badge p">PREMIUM ONLY</span> — optional runtime detection</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="margin-bottom:1rem;font-size:1rem">AV1 Tiered Rollout — Implementation Checklist</h3>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Check</th><th>Implementation</th><th>Fallback</th></tr></thead>
+        <tbody>
+          <tr><td>1. Detect AV1 HW decoder</td><td><code>MediaCodecList</code> → look for <code>c2.mtk.av1</code>, <code>c2.qti.av1</code>, <code>c2.exynos.av1</code></td><td>If absent → check RAM</td></tr>
+          <tr><td>2. RAM gate for SW decode</td><td>Read <code>ActivityManager.getMemoryInfo()</code> → <code>totalMem</code></td><td>&lt;6 GB: serve HEVC; 6+ GB: AV1 SW at ≤1080p</td></tr>
+          <tr><td>3. API level gate</td><td>Check <code>Build.VERSION.SDK_INT ≥ 29</code></td><td>&lt;29: hard fallback to HEVC/H.264</td></tr>
+          <tr><td>4. Max resolution cap for SW</td><td>If SW decode: cap at 1080p 30fps</td><td>Fallback to HEVC for 4K requests on SW path</td></tr>
+          <tr><td>5. Thermal state monitoring</td><td>Hook <code>PowerManager.getThermalHeadroom()</code> (API 29+)</td><td>On throttled: switch to HEVC mid-playback</td></tr>
+          <tr><td>6. Battery drain A/B</td><td>Instrument screen-on vs playback power with Perfetto</td><td>If &gt;15% drain delta: disable AV1 SW on budget</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ins ok">
+      <strong>Priority order for codec investments</strong>
+      <ol style="padding-left:1.2rem;margin-top:.5rem">
+        <li style="margin-bottom:.4rem"><strong>HEVC everywhere</strong> — immediate, zero risk, 40–50% bandwidth reduction for all 211.5M users</li>
+        <li style="margin-bottom:.4rem"><strong>VP9 for streaming</strong> — safe, 100% reach, 92.1% HW decode, open-source friendly</li>
+        <li style="margin-bottom:.4rem"><strong>AV1 tiered rollout</strong> — begin with HW-capable 20.4% (43M devices), expand carefully to 6GB+ SW tier</li>
+        <li style="margin-bottom:.4rem"><strong>Dolby Vision</strong> — add as premium track for the 6.9% (14.5M) high-end users</li>
+        <li><strong>APV</strong> — restrict to professional ingest pipelines only; not for consumer delivery</li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <p>Codec Introduction Impact Report &nbsp;·&nbsp; Video Platform &nbsp;·&nbsp; Data from devices.csv (18,610 models, 211.5M install base) + codec catalog datasets</p>
+    <p style="margin-top:.4rem">Companion to: Feature Goodness Estimation Report &nbsp;·&nbsp; Generated May 2026</p>
+  </footer>
+
+</div>
+</body>
+</html>
